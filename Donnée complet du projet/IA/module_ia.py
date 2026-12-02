@@ -19,7 +19,7 @@ from datetime import datetime
 from docx import Document
 
 DOMAINES_LIES = ["Démographie", "Santé", "Éducation", "Économie", "Agriculture",
-                  "Environnement", "Commerce", "Emploi et Social", "Sécurité", "SIG"]
+                  "Environnement", "Commerce", "Transport", "Prix", "Emploi et Social", "Sécurité", "SIG"]
 
 # Base de connaissances locale pour l'assistant-guide (fonctionne sans internet).
 BASE_CONNAISSANCES = {
@@ -30,6 +30,12 @@ BASE_CONNAISSANCES = {
                            "/ Population initiale) × 100. Disponible dans le module Démographie.",
     "rendement": "Le rendement agricole se calcule ainsi : Production / Superficie cultivée. "
                  "Disponible dans le module Agriculture.",
+    "inflation": "L'inflation mesure la hausse générale des prix : ((Indice des prix final - Indice initial) "
+                 "/ Indice initial) × 100. Le module Prix permet de calculer l'inflation annuelle ou mensuelle, "
+                 "de suivre l'IPC et de comparer les prix entre marchés.",
+    "transport": "Le module Transport couvre le trafic routier, ferroviaire, aérien et fluvial, les "
+                 "infrastructures, la sécurité routière et l'économie du transport. Tu peux y calculer le taux "
+                 "de motorisation, la part modale, la croissance du trafic ou la mortalité routière.",
     "importer": "Pour importer des données : va dans l'onglet « Importation des données » ou clique sur "
                 "« Excel / CSV » dans n'importe quel module sectoriel, puis choisis ton fichier.",
     "comment utiliser": "Chaque module sectoriel suit la même logique : 1) Importe tes données, "

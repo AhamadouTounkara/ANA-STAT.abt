@@ -54,6 +54,24 @@ CONTENU_AIDE = {
             "la formule utilisée, et une interprétation automatique."
         ),
     },
+    "Modules Transport et Prix": {
+        "Transport": (
+            "Le module Transport analyse le trafic routier, ferroviaire, aérien et fluvial, les "
+            "infrastructures, la sécurité routière et l'économie du transport.\n\n"
+            "Indicateurs principaux : réseau routier, routes bitumées, véhicules immatriculés, "
+            "passagers et marchandises transportés, taux de motorisation, fret ferroviaire et aérien, "
+            "accidents, blessés, décès, mortalité routière, recettes, investissements, part modale "
+            "et croissance du trafic."
+        ),
+        "Prix": (
+            "Le module Prix analyse les prix à la consommation, l'inflation, l'indice des prix (IPC), "
+            "les produits de base, le pouvoir d'achat et les écarts de prix entre marchés.\n\n"
+            "Indicateurs principaux : prix des produits, panier de consommation, prix par marché, "
+            "inflation annuelle et mensuelle, croissance des prix, IPC global et par fonction, "
+            "prix des céréales et produits pétroliers, pouvoir d'achat, salaire réel, écart de prix "
+            "et prix relatif."
+        ),
+    },
     "Importer des données": {
         "Formats pris en charge": (
             "Excel (.xlsx, .xls), CSV, Stata (.dta), SPSS (.sav), SAS (.sas7bdat, .xpt), et bases SQL "

@@ -6,7 +6,7 @@ assistant IA local et génération de rapports.
 ## Fonctionnalités
 
 - Import de données (Excel, CSV, Stata, SPSS, SAS, SQL)
-- Analyses statistiques par domaine (Démographie, Santé, Éducation, Économie, Agriculture, Environnement, Commerce, Emploi/Social, Sécurité)
+- Analyses statistiques par domaine (Démographie, Santé, Éducation, Économie, Agriculture, Environnement, Commerce, Transport, Prix, Emploi/Social, Sécurité)
 - Carte choroplèthe du Mali (régions, cercles, communes) avec recherche et export
 - Assistant IA local (base de connaissances, analyse automatique, prévision, rapport Word)
 - Authentification par rôles (administrateur, analyste, agent de saisie, visiteur)

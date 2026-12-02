@@ -24,6 +24,8 @@ SECTIONS_MENU = [
     ("Économie", True),
     ("Agriculture", True),
     ("Commerce", True),
+    ("Transport", True),
+    ("Prix", True),
     ("Environnement", True),
     ("Emploi et Social", True),
     ("Sécurité", True),
@@ -235,6 +237,8 @@ def creer_fenetre_tableau_de_bord(nom_utilisateur, role, mode_test=False):
     from Agriculture.agriculture import creer_page_agriculture
     from Environnement.environnement import creer_page_environnement
     from Commerce.commerce import creer_page_commerce
+    from Transport.transport import creer_page_transport
+    from Prix.prix import creer_page_prix
     from Emploi_social.emploi_social import creer_page_emploi_social
     from Securite.securite_module import creer_page_securite
     from Administration.administration import creer_page_administration
@@ -301,6 +305,8 @@ def creer_fenetre_tableau_de_bord(nom_utilisateur, role, mode_test=False):
     page_agriculture = creer_page_agriculture(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
     page_environnement = creer_page_environnement(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
     page_commerce = creer_page_commerce(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
+    page_transport = creer_page_transport(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
+    page_prix = creer_page_prix(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
     page_emploi_social = creer_page_emploi_social(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
     page_securite = creer_page_securite(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
 
@@ -316,6 +322,8 @@ def creer_fenetre_tableau_de_bord(nom_utilisateur, role, mode_test=False):
         "Agriculture": page_agriculture,
         "Environnement": page_environnement,
         "Commerce": page_commerce,
+        "Transport": page_transport,
+        "Prix": page_prix,
         "Emploi et Social": page_emploi_social,
         "Sécurité": page_securite,
         "Administration": page_administration,
