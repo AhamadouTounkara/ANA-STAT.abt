@@ -78,7 +78,21 @@ supprimés.
   `Design/couleurs.py` et `Design/theme.py`. `Assets/theme.py` est un shim de
   compatibilité, le code actif est dans `Design/`.
 - Les modules sectoriels (Santé, Éducation, etc.) s'appuient sur
-  `ModuleGenerique/module_generique.py`.
+  `ModuleGenerique/module_generique.py`. Les domaines disponibles sont :
+  Démographie, Santé, Éducation, Économie, Agriculture, Environnement,
+  Commerce, Transport, Prix, Emploi et Social, Sécurité.
+- `Transport/transport.py` : statistiques du transport (infrastructures,
+  trafic routier, ferroviaire, aérien, fluvial, sécurité routière, économie
+  du transport). `Prix/prix.py` : statistiques des prix (prix à la
+  consommation, inflation, IPC, produits de base, pouvoir d'achat,
+  comparaisons de prix).
+- Pour ajouter un module : créer le dossier avec `__init__.py` et un fichier
+  qui définit `CATEGORIES_ANALYSES`, `INDICATEURS_CONFIG`,
+  `SOURCES_SUPPLEMENTAIRES`, `CORRESPONDANCES_FILTRES` et une fonction
+  `creer_page_<module>()` appelant `creer_page_module()`, puis déclarer le
+  module dans `SECTIONS_MENU`, les imports et `pages_disponibles` de
+  `tableau_bord.py`, dans `MOTS_CLES_DOMAINES` de `donnees.py` et dans
+  `DOMAINES_LIES` de `IA/module_ia.py`.
 
 ## Design et apparence
 
