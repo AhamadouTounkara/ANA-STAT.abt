@@ -7,6 +7,8 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
+import re
+import unicodedata
 import pandas as pd
 from Export.export_avance import exporter_pdf, exporter_powerpoint, exporter_word, exporter_image, imprimer_widget, exporter_excel
 
@@ -41,14 +43,92 @@ ANALYSES_DISPONIBLES = [
 
 # ---------- FONCTIONS DE CALCUL ----------
 
+COLONNES_CATEGORIELLES = {
+    "Catégorie", "Région", "Sexe", "Zone", "Tranche d'âge",
+    "Tranche d'âge (0-14, 15-64, 65+)", "Période", "Année",
+    "Statut matrimonial", "Matière", "Culture", "Produit", "Marché",
+    "Fonction", "Secteur", "Mode de transport", "Aéroport", "Maladie",
+}
+
+
+def _normaliser_nom(texte):
+    """Minuscule, sans accents ni ponctuation, pour comparer des noms de colonnes."""
+    texte = unicodedata.normalize("NFKD", str(texte))
+    texte = "".join(caractere for caractere in texte if not unicodedata.combining(caractere))
+    texte = texte.lower().replace("'", " ")
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", texte).split())
+
+
+def _colonne_est_numerique(donnees, colonne):
+    """Indique si une colonne contient des nombres (même stockés en texte)."""
+    serie = donnees[colonne]
+    if pd.api.types.is_numeric_dtype(serie):
+        return True
+    echantillon = serie.dropna().astype(str).head(50)
+    if echantillon.empty:
+        return False
+    nettoye = (
+        echantillon
+        .str.replace("\u202f", "", regex=False)
+        .str.replace("\u00a0", "", regex=False)
+        .str.replace(" ", "", regex=False)
+        .str.replace(",", ".", regex=False)
+    )
+    return pd.to_numeric(nettoye, errors="coerce").notna().mean() >= 0.7
+
+
 def trouver_colonne_correspondante(donnees, mots_cles):
-    """Cherche une colonne dont le nom contient un des mots-clés donnés."""
+    """Cherche une colonne par nom exact puis par mot-clé, sans tenir compte des accents."""
     if donnees is None:
         return None
-    for colonne in donnees.columns:
-        for mot in mots_cles:
-            if mot.lower() in colonne.lower():
+    noms = {colonne: _normaliser_nom(colonne) for colonne in donnees.columns}
+    mots = [_normaliser_nom(mot) for mot in mots_cles if _normaliser_nom(mot)]
+
+    for mot in mots:
+        for colonne, nom in noms.items():
+            if nom == mot:
                 return colonne
+    for mot in mots:
+        for colonne, nom in noms.items():
+            if mot in nom:
+                return colonne
+    return None
+
+
+def trouver_colonne_pour_champ(donnees, nom_champ, mots_cles=None):
+    """Trouve la meilleure colonne source pour un champ attendu par un indicateur."""
+    if donnees is None or donnees.empty:
+        return None
+
+    noms = {colonne: _normaliser_nom(colonne) for colonne in donnees.columns}
+    cible = _normaliser_nom(nom_champ)
+    est_categoriel = nom_champ in COLONNES_CATEGORIELLES
+
+    for colonne, nom in noms.items():
+        if nom == cible:
+            return colonne
+
+    for mot in mots_cles or []:
+        mot_normalise = _normaliser_nom(mot)
+        if not mot_normalise:
+            continue
+        for colonne, nom in noms.items():
+            if mot_normalise == nom:
+                return colonne
+        for colonne, nom in noms.items():
+            if mot_normalise in nom and (est_categoriel or _colonne_est_numerique(donnees, colonne)):
+                return colonne
+
+    import difflib
+
+    meilleure_colonne, meilleur_score = None, 0.0
+    for colonne, nom in noms.items():
+        score = difflib.SequenceMatcher(None, cible, nom).ratio()
+        if score > meilleur_score:
+            meilleure_colonne, meilleur_score = colonne, score
+    if meilleur_score >= 0.78 and (est_categoriel or _colonne_est_numerique(donnees, meilleure_colonne)):
+        return meilleure_colonne
+
     return None
 
 
@@ -785,20 +865,22 @@ def remplir_depuis_donnees_importees(tableau, colonnes, mots_cles, donnees):
         QMessageBox.warning(None, "Erreur", "Aucune donnée importée. Va d'abord dans l'onglet 'Données'.")
         return
 
-    colonnes_texte = list(donnees.select_dtypes(include="object").columns)
-    colonne_categorie_source = colonnes_texte[0] if colonnes_texte else None
+    colonnes_texte = list(donnees.select_dtypes(include=["object", "category", "string"]).columns)
 
     colonnes_sources = {}
     colonnes_manquantes = []
+    colonnes_utilisees = set()
     for colonne_config in colonnes:
-        if colonne_config in mots_cles:
-            colonne_trouvee = trouver_colonne_correspondante(donnees, mots_cles[colonne_config])
-            if colonne_trouvee:
-                colonnes_sources[colonne_config] = colonne_trouvee
-            else:
-                colonnes_manquantes.append(colonne_config)
-        elif colonne_categorie_source:
-            colonnes_sources[colonne_config] = colonne_categorie_source
+        colonne_trouvee = trouver_colonne_pour_champ(
+            donnees, colonne_config, mots_cles.get(colonne_config, [])
+        )
+        if colonne_trouvee is None and colonne_config in ("Catégorie", "Région"):
+            restantes = [colonne for colonne in colonnes_texte if colonne not in colonnes_utilisees]
+            if restantes:
+                colonne_trouvee = restantes[0]
+        if colonne_trouvee is not None:
+            colonnes_sources[colonne_config] = colonne_trouvee
+            colonnes_utilisees.add(colonne_trouvee)
         else:
             colonnes_manquantes.append(colonne_config)
 

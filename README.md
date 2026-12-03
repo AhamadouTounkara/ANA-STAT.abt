@@ -32,6 +32,28 @@ Puis lancer depuis `Donnée complet du projet` :
 
 Ou double-cliquer sur `lancer_ana_stat.bat` / `lancer_ana_stat_sans_connexion.bat`.
 
+## Tests automatisés
+
+Le dossier `tests_simulation/` contient un jeu de données réaliste (20 régions,
+11 domaines) et 9 scripts couvrant les calculs, les pages, le remplissage, l'IA,
+les exports, l'analyse avancée, le tableau de bord, le SIG et les outils
+transversaux. Depuis `tests_simulation` :
+
+```powershell
+$env:PYTHONUTF8='1'
+..\.venv\Scripts\python.exe tester_calculs.py
+..\.venv\Scripts\python.exe tester_pages.py
+..\.venv\Scripts\python.exe tester_remplissage.py
+..\.venv\Scripts\python.exe tester_ia.py
+..\.venv\Scripts\python.exe tester_exports.py
+..\.venv\Scripts\python.exe tester_analyse.py
+..\.venv\Scripts\python.exe tester_tableau_bord.py
+..\.venv\Scripts\python.exe tester_sig.py
+..\.venv\Scripts\python.exe tester_outils.py
+```
+
+Les rapports détaillés sont écrits dans `tests_simulation/resultats/`.
+
 ## Structure
 
 ```
@@ -46,6 +68,7 @@ Grand Projet/
 │   ├── SIG/                   Cartographie du Mali
 │   └── ... modules sectoriels
 ├── Fase thème du projet/      Maquettes, captures, couleurs de référence
+├── tests_simulation/          Données de simulation et 9 scripts de test
 ├── dist/                      Exécutable compilé (ANA-STAT.abt.exe)
 └── NOTES_PROJET.md            Notes et conventions du projet
 ```

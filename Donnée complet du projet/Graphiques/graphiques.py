@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 import numpy as np
+from Design.rafraichissement import PageRafraichissable
 
 TYPES_GRAPHIQUES = [
     "Histogramme", "Barres", "Barres empilées", "Secteurs", "Courbes",
@@ -38,7 +39,7 @@ def calculer_courbe_lorenz(valeurs):
 
 def creer_page_graphiques(obtenir_donnees_actuelles):
     """Assemble la page du laboratoire graphique."""
-    page = QWidget()
+    page = PageRafraichissable()
     layout_principal = QHBoxLayout()
 
     # ---- Panneau de gauche : réglages ----
@@ -130,10 +131,22 @@ def creer_page_graphiques(obtenir_donnees_actuelles):
 
     # ---- Logique ----
 
-    def gerer_actualisation_colonnes():
+    etat_actualisation = {"empreinte": None}
+
+    def gerer_actualisation_colonnes(force=False):
         donnees = obtenir_donnees_actuelles()
         if donnees is None:
             return
+        empreinte = (id(donnees), donnees.shape)
+        if not force and empreinte == etat_actualisation["empreinte"] and combo_x.count() > 0:
+            return
+        etat_actualisation["empreinte"] = empreinte
+
+        ancien_x = combo_x.currentText()
+        ancien_y = combo_y.currentText()
+        ancien_z = combo_z.currentText()
+        anciennes_multi = {item.text() for item in liste_multi.selectedItems()}
+
         toutes_colonnes = list(donnees.columns)
         colonnes_num = list(donnees.select_dtypes(include="number").columns)
 
@@ -145,6 +158,30 @@ def creer_page_graphiques(obtenir_donnees_actuelles):
         combo_z.addItems(colonnes_num)
         liste_multi.clear()
         liste_multi.addItems(colonnes_num)
+
+        for combo, ancienne_valeur in ((combo_x, ancien_x), (combo_y, ancien_y), (combo_z, ancien_z)):
+            if ancienne_valeur:
+                index = combo.findText(ancienne_valeur)
+                if index >= 0:
+                    combo.setCurrentIndex(index)
+
+        for index in range(liste_multi.count()):
+            if liste_multi.item(index).text() in anciennes_multi:
+                liste_multi.item(index).setSelected(True)
+
+        # Premiers choix utiles : une variable numérique en X et en Y.
+        if not ancien_x:
+            if colonnes_num:
+                combo_x.setCurrentText(colonnes_num[0])
+            elif toutes_colonnes:
+                combo_x.setCurrentIndex(0)
+        if not ancien_y:
+            if colonnes_num:
+                combo_y.setCurrentText(colonnes_num[-1])
+            elif toutes_colonnes:
+                combo_y.setCurrentIndex(0)
+        if not ancien_z and colonnes_num:
+            combo_z.setCurrentIndex(0)
 
     def gerer_changement_type():
         type_choisi = combo_type.currentText()
@@ -171,7 +208,7 @@ def creer_page_graphiques(obtenir_donnees_actuelles):
             label_multi.setText(besoins["multi"])
 
     combo_type.currentTextChanged.connect(gerer_changement_type)
-    bouton_actualiser_colonnes.clicked.connect(gerer_actualisation_colonnes)
+    bouton_actualiser_colonnes.clicked.connect(lambda: gerer_actualisation_colonnes(force=True))
     gerer_changement_type()
 
     def appliquer_habillage(ax):
@@ -251,7 +288,7 @@ def creer_page_graphiques(obtenir_donnees_actuelles):
                 if not colonnes:
                     QMessageBox.information(page, "Info", "Sélectionne au moins une colonne numérique.")
                     return
-                ax.boxplot([donnees[colonne].dropna() for colonne in colonnes], labels=colonnes)
+                ax.boxplot([donnees[colonne].dropna() for colonne in colonnes], tick_labels=colonnes)
 
             elif type_choisi == "Pyramide des âges":
                 colonne_age, colonne_sexe, colonne_effectif = combo_x.currentText(), combo_y.currentText(), combo_z.currentText()
@@ -294,5 +331,8 @@ def creer_page_graphiques(obtenir_donnees_actuelles):
     boutons_export["JPG"].clicked.connect(creer_gestionnaire_export("jpg", "Images JPG (*.jpg)"))
     boutons_export["SVG"].clicked.connect(creer_gestionnaire_export("svg", "Images vectorielles SVG (*.svg)"))
     boutons_export["PDF"].clicked.connect(creer_gestionnaire_export("pdf", "Fichiers PDF (*.pdf)"))
+
+    page.definir_rafraichissement(gerer_actualisation_colonnes)
+    gerer_actualisation_colonnes(force=True)
 
     return page

@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
 )
 import pandas as pd
 from Export.export_avance import exporter_excel, exporter_pdf, exporter_word, exporter_image
+from Design.rafraichissement import PageRafraichissable
 
 INDICATEURS_DISPONIBLES = ["Effectif (nombres)", "Moyenne", "Médiane", "%", "% en ligne", "% en colonne", "Total"]
 
@@ -55,7 +56,7 @@ def remplir_tableau_qt(tableau_qt, dataframe):
 
 def creer_page_tableaux_croises(obtenir_donnees_actuelles):
     """Assemble la page du générateur de tableaux croisés."""
-    page = QWidget()
+    page = PageRafraichissable()
     layout = QVBoxLayout()
 
     champ_titre = QLineEdit()
@@ -109,12 +110,25 @@ def creer_page_tableaux_croises(obtenir_donnees_actuelles):
 
     dernier_tableau = {"dataframe": None}
 
-    def gerer_actualisation():
+    etat_actualisation = {"empreinte": None}
+
+    def gerer_actualisation(force=False):
         donnees = obtenir_donnees_actuelles()
         if donnees is None:
             return
+        empreinte = (id(donnees), donnees.shape)
+        if not force and empreinte == etat_actualisation["empreinte"] and combo_variable.count() > 0:
+            return
+        etat_actualisation["empreinte"] = empreinte
+
+        ancienne_variable = combo_variable.currentText()
+        ancienne_ligne = combo_ligne.currentText()
+        ancienne_colonne = combo_colonne.currentText()
+
         toutes_colonnes = list(donnees.columns)
         colonnes_num = list(donnees.select_dtypes(include="number").columns)
+        colonnes_texte = list(donnees.select_dtypes(include=["object", "category", "string"]).columns)
+
         combo_variable.clear()
         combo_variable.addItems(colonnes_num)
         combo_ligne.clear()
@@ -122,6 +136,23 @@ def creer_page_tableaux_croises(obtenir_donnees_actuelles):
         combo_colonne.clear()
         combo_colonne.addItem("(aucune — tableau simple)")
         combo_colonne.addItems(toutes_colonnes)
+
+        for combo, ancienne_valeur in (
+            (combo_variable, ancienne_variable),
+            (combo_ligne, ancienne_ligne),
+            (combo_colonne, ancienne_colonne),
+        ):
+            if ancienne_valeur:
+                index = combo.findText(ancienne_valeur)
+                if index >= 0:
+                    combo.setCurrentIndex(index)
+
+        # Premiers choix utiles : une variable numérique et une désagrégation texte.
+        if combo_variable.currentText() == "" and combo_variable.count() > 0:
+            combo_variable.setCurrentIndex(0)
+        if combo_ligne.currentText() == "" and combo_ligne.count() > 0:
+            index = combo_ligne.findText(colonnes_texte[0]) if colonnes_texte else 0
+            combo_ligne.setCurrentIndex(max(index, 0))
 
     def gerer_generation():
         donnees = obtenir_donnees_actuelles()
@@ -151,7 +182,7 @@ def creer_page_tableaux_croises(obtenir_donnees_actuelles):
         remplir_tableau_qt(tableau_resultat, resultat)
         dernier_tableau["dataframe"] = resultat
 
-    bouton_actualiser.clicked.connect(gerer_actualisation)
+    bouton_actualiser.clicked.connect(lambda: gerer_actualisation(force=True))
     bouton_generer.clicked.connect(gerer_generation)
 
     def verifier():
@@ -188,15 +219,23 @@ def creer_page_tableaux_croises(obtenir_donnees_actuelles):
             QMessageBox.information(page, "Export réussi", f"Tableau exporté vers {chemin}")
 
     def gerer_export_image():
-        QMessageBox.information(
-            page, "Info",
-            "L'export direct du tableau en image n'est pas encore disponible ici. "
-            "Utilise l'export PDF ou Excel en attendant."
-        )
+        resultat = verifier()
+        if resultat is None:
+            return
+        chemin, _ = QFileDialog.getSaveFileName(page, "Exporter en image", "", "Images PNG (*.png)")
+        if chemin:
+            pixmap = tableau_resultat.grab()
+            if pixmap.save(chemin, "PNG"):
+                QMessageBox.information(page, "Export réussi", f"Tableau exporté vers {chemin}")
+            else:
+                QMessageBox.critical(page, "Erreur", "Impossible d'enregistrer l'image du tableau.")
 
     bouton_excel.clicked.connect(gerer_export_excel)
     bouton_pdf.clicked.connect(gerer_export_pdf)
     bouton_word.clicked.connect(gerer_export_word)
     bouton_image.clicked.connect(gerer_export_image)
+
+    page.definir_rafraichissement(gerer_actualisation)
+    gerer_actualisation(force=True)
 
     return page

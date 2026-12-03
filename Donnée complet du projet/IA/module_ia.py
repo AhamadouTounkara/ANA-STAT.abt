@@ -347,7 +347,13 @@ def repondre_assistant_guide(question, donnees=None):
             domaine_trouve = domaine
             break
 
-    if meilleur_score >= 20:
+    # Un domaine nommé explicitement est plus précis qu'une aide générique.
+    if domaine_trouve is not None and meilleur_mot == "comment utiliser":
+        reponse = (f"Pour analyser tes données de {domaine_trouve} : ouvre le module {domaine_trouve} dans le menu "
+                   f"latéral, importe ton fichier, coche les analyses voulues dans le Menu d'analyse, "
+                   f"puis clique sur « Lancer l'analyse ».")
+        meilleur_score = 50
+    elif meilleur_score >= 20:
         reponse = BASE_CONNAISSANCES[meilleur_mot]
     elif domaine_trouve is not None:
         reponse = (f"Pour analyser tes données de {domaine_trouve} : ouvre le module {domaine_trouve} dans le menu "
@@ -467,8 +473,8 @@ def generer_rapport_word(donnees, domaine, chemin_fichier):
 
     document.add_heading("Graphiques", level=1)
     document.add_paragraph(
-        "Les graphiques générés dans l'application ne sont pas encore intégrés automatiquement à ce rapport. "
-        "Fonctionnalité à venir : capture et insertion automatique des graphiques."
+        "Les graphiques peuvent être générés dans le module Graphiques, puis ajoutés "
+        "manuellement à ce rapport."
     )
 
     document.add_heading("Analyse", level=1)

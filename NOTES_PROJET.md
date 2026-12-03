@@ -34,6 +34,7 @@ Grand Projet\
 ├── ANA-STAT_plan_du_logiciel.pptx
 ├── utilisateurs.json             (copie à la racine, non utilisée par le code)
 ├── Fase thème du projet\         maquettes, captures, couleurs de référence
+├── tests_simulation\             données de simulation et 9 scripts de test
 ├── NOTES_PROJET.md               ce fichier
 └── Donnée complet du projet\     code source de l'application
     ├── main.py                   entrée normale (connexion)
@@ -113,8 +114,17 @@ supprimés.
   `sauvegardes_auto\` sont créés à côté de l'exécutable.
 - En cas d'erreur au démarrage, un fichier `erreur_ana_stat.log` est écrit à
   côté de l'exécutable.
-- Pour reconstruire : lancer PyInstaller depuis `Donnée complet du projet`
-  avec `main.py` comme point d'entrée (voir la commande dans l'historique).
+- Pour reconstruire : depuis `Grand Projet`, lancer
+  `.venv\Scripts\pyinstaller.exe build\ANA-STAT.abt.spec --noconfirm --clean --workpath build\pyinstaller --distpath dist`.
+
+## Tests de simulation
+
+- Dossier : `Grand Projet\tests_simulation\`
+- Jeu de données : 20 régions du Mali, 11 domaines, CSV et Excel.
+- 9 scripts autonomes (sans pytest) : calculs, pages, remplissage, IA, exports,
+  analyse avancée, tableau de bord, SIG, outils transversaux.
+- Commande type : `$env:PYTHONUTF8='1'; ..\.venv\Scripts\python.exe tester_sig.py`
+- Les rapports sont écrits dans `resultats\`.
 
 ## Module IA
 
@@ -133,7 +143,9 @@ supprimés.
   2025) et **701 communes** (geoBoundaries 2023).
 - Fonctions : carte choroplèthe, détection automatique du niveau et de la
   colonne géographique, reconnaissance des noms et des p-codes, agrégation,
-  points GPS, tableau, recherche, exports PNG/PDF/CSV/Excel.
+  points GPS, tableau, recherche, recentrage, exports PNG/PDF/CSV/Excel.
+- La carte se rafraîchit automatiquement au premier affichage de l'onglet,
+  même si les données ont été importées après la création de la page.
 - La carte fonctionne sans connexion Internet. La limite du pays, les régions
   et les cercles sont à jour ; les polygones des communes restent basés sur le
   découpage de 2023.

@@ -1,3 +1,6 @@
+import re
+import unicodedata
+
 import pandas as pd
 from PyQt6.QtWidgets import (
     QFileDialog, QTableWidgetItem, QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
@@ -11,12 +14,14 @@ MOTS_CLES_DOMAINES = {
     "Démographie": ["population", "naissance", "birth", "deces", "décès", "death",
                      "migration", "fecondite", "fécondité", "age", "âge", "sexe",
                      "mortalite", "mortalité", "natalite", "natalité", "menage", "ménage"],
-    "Santé": ["maladie", "vaccination", "prevalence", "prévalence", "incidence",
+    "Santé": ["maladie", "vaccination", "vaccin", "prevalence", "prévalence", "incidence",
               "nutrition", "sante", "santé", "epidemi", "épidémi", "clinique"],
     "Éducation": ["effectif", "inscription", "reussite", "réussite", "abandon",
                   "enseignant", "alphabetisation", "alphabétisation", "ecole", "école"],
     "Économie": ["pib", "emploi", "chomage", "chômage", "revenu", "consommation"],
-    "Agriculture": ["culture", "rendement", "elevage", "élevage", "peche", "pêche", "recolte", "récolte"],
+    "Agriculture": ["culture", "rendement", "elevage", "élevage", "peche", "pêche", "recolte", "récolte",
+                    "production", "cheptel", "halieutique", "maraich", "maraîch", "arboricole",
+                    "irrigation", "irrigu", "engrais", "superficie cultivee", "superficie cultivée"],
     "Environnement": ["climat", "temperature", "température", "pluviometrie", "pluviométrie",
                        "pollution", "deforestation", "déforestation"],
     "Commerce": ["importation", "exportation", "entreprise", "investissement"],
@@ -33,23 +38,73 @@ MOTS_CLES_DOMAINES = {
 }
 
 
+def _normaliser_texte(texte):
+    """Minuscule, sans accents ni ponctuation, pour comparer les noms de colonnes."""
+    texte = unicodedata.normalize("NFKD", str(texte))
+    texte = "".join(caractere for caractere in texte if not unicodedata.combining(caractere))
+    texte = texte.lower().replace("'", " ")
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", texte).split())
+
+
+# Mots-clés trop généraux : ils ne doivent pas suffire à classer un fichier.
+MOTS_CLES_GENERIQUES = {
+    "population", "naissance", "deces", "age", "sexe", "menage",
+    "effectif", "valeur", "cas", "prix", "route", "culture", "emploi",
+}
+
+# Mots-clés très discriminants : ils pèsent plus lourd dans le score.
+MOTS_CLES_FORTS = {
+    "pib": 6, "inflation": 6, "ipc": 6, "cheptel": 6, "halieutique": 6,
+    "maraich": 6, "arboricole": 6, "irrigation": 6, "vaccination": 6,
+    "maladie": 6, "criminalite": 6, "cambriolage": 6, "incendie": 6,
+}
+
+
 def detecter_domaine(donnees):
-    """Devine le domaine probable d'un fichier en comptant les mots-clés trouvés dans ses colonnes."""
+    """Devine le domaine probable d'un fichier en comparant les mots-clés aux colonnes.
+
+    Les mots-clés spécifiques comptent davantage que les mots génériques
+    (population, âge, sexe...) afin d'éviter qu'un fichier Santé ou Agriculture
+    soit classé en Démographie simplement parce qu'il contient une population.
+    """
     if donnees is None:
         return None
 
-    noms_colonnes = " ".join(donnees.columns.astype(str)).lower()
+    noms_colonnes = _normaliser_texte(" ".join(donnees.columns.astype(str)))
+    jetons_colonnes = set(noms_colonnes.split())
     scores = {}
 
     for domaine, mots_cles in MOTS_CLES_DOMAINES.items():
-        score = sum(1 for mot in mots_cles if mot in noms_colonnes)
+        score = 0
+        mots_vus = set()
+        for mot in mots_cles:
+            mot_normalise = _normaliser_texte(mot)
+            if not mot_normalise or mot_normalise in mots_vus:
+                continue
+            mots_vus.add(mot_normalise)
+            if " " in mot_normalise:
+                trouve = mot_normalise in noms_colonnes
+            elif len(mot_normalise) >= 5:
+                trouve = any(
+                    mot_normalise in jeton or jeton.startswith(mot_normalise)
+                    for jeton in jetons_colonnes
+                )
+            else:
+                trouve = any(jeton.startswith(mot_normalise) for jeton in jetons_colonnes)
+            if trouve:
+                if mot_normalise in MOTS_CLES_FORTS:
+                    score += MOTS_CLES_FORTS[mot_normalise]
+                elif mot_normalise in MOTS_CLES_GENERIQUES:
+                    score += 1
+                else:
+                    score += 3
         if score > 0:
             scores[domaine] = score
 
     if not scores:
         return None
 
-    return max(scores, key=scores.get)
+    return max(scores, key=lambda domaine: (scores[domaine], -list(scores).index(domaine)))
 
 
 def demander_options_import():

@@ -17,21 +17,21 @@ from Design.composants import creer_pied_de_page, creer_titre_section
 VERSION_LOGICIEL = "ANA-STAT.abt v1.0"
 
 SECTIONS_MENU = [
-    ("Accueil", True),
-    ("Démographie", True),
-    ("Santé", True),
-    ("Éducation", True),
-    ("Économie", True),
-    ("Agriculture", True),
-    ("Commerce", True),
-    ("Transport", True),
-    ("Prix", True),
-    ("Environnement", True),
-    ("Emploi et Social", True),
-    ("Sécurité", True),
-    ("Administration", True),
-    ("Aide", True),
-    ("Module IA", True),
+    "Accueil",
+    "Démographie",
+    "Santé",
+    "Éducation",
+    "Économie",
+    "Agriculture",
+    "Commerce",
+    "Transport",
+    "Prix",
+    "Environnement",
+    "Emploi et Social",
+    "Sécurité",
+    "Administration",
+    "Aide",
+    "Module IA",
 ]
 
 # Sections qui ne peuvent jamais être fermées, comme l'onglet Accueil d'un navigateur.
@@ -105,14 +105,10 @@ def creer_menu_lateral(gerer_navigation):
     layout = QVBoxLayout()
     layout.setContentsMargins(5, 10, 5, 10)
 
-    for nom_section, est_active in SECTIONS_MENU:
+    for nom_section in SECTIONS_MENU:
         bouton = QPushButton(nom_section)
         bouton.setObjectName("boutonMenuLateral")
-        if est_active:
-            bouton.clicked.connect(lambda checked, s=nom_section: gerer_navigation(s))
-        else:
-            bouton.setEnabled(False)
-            bouton.setToolTip("Module à venir")
+        bouton.clicked.connect(lambda checked, s=nom_section: gerer_navigation(s))
         layout.addWidget(bouton)
 
     layout.addStretch()

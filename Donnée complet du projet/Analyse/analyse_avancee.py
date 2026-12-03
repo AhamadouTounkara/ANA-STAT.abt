@@ -14,6 +14,7 @@ from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 from statsmodels.formula.api import ols
 from statsmodels.stats.anova import anova_lm
+from Design.rafraichissement import ZoneRafraichissable
 
 
 # ---------- FONCTIONS DE CALCUL : CORRÉLATION ----------
@@ -215,6 +216,7 @@ def creer_onglet_correlation(obtenir_donnees_actuelles):
     layout.addWidget(bouton_matrice)
     layout.addWidget(tableau_matrice)
     onglet.setLayout(layout)
+    onglet._actualiser = gerer_actualisation
     return onglet
 
 
@@ -291,6 +293,7 @@ def creer_onglet_regression(obtenir_donnees_actuelles):
     layout.addWidget(label_equation)
     layout.addWidget(canvas)
     onglet.setLayout(layout)
+    onglet._actualiser = gerer_actualisation
     return onglet
 
 
@@ -421,6 +424,11 @@ def creer_onglet_tests(obtenir_donnees_actuelles):
     bouton_actualiser_chi2.clicked.connect(gerer_actualisation_chi2)
     bouton_calculer_chi2.clicked.connect(gerer_calcul_chi2)
 
+    def gerer_actualisation():
+        """Rafraîchit les deux blocs de l'onglet (test t et chi²)."""
+        gerer_actualisation_t()
+        gerer_actualisation_chi2()
+
     layout_chi2.addLayout(layout_choix_chi2)
     layout_chi2.addWidget(bouton_actualiser_chi2)
     layout_chi2.addWidget(bouton_calculer_chi2)
@@ -430,6 +438,7 @@ def creer_onglet_tests(obtenir_donnees_actuelles):
     layout.addWidget(groupe_t)
     layout.addWidget(groupe_chi2)
     onglet.setLayout(layout)
+    onglet._actualiser = gerer_actualisation
     return onglet
 
 
@@ -527,6 +536,7 @@ def creer_onglet_series_temporelles(obtenir_donnees_actuelles):
     layout.addWidget(label_resultat)
     layout.addWidget(canvas)
     onglet.setLayout(layout)
+    onglet._actualiser = gerer_actualisation
     return onglet
 
 
@@ -607,6 +617,7 @@ def creer_onglet_anova(obtenir_donnees_actuelles):
     layout.addWidget(label_resultat)
     layout.addWidget(tableau_resultat)
     onglet.setLayout(layout)
+    onglet._actualiser = gerer_actualisation
     return onglet
 
 
@@ -702,6 +713,7 @@ def creer_onglet_regression_logistique(obtenir_donnees_actuelles):
     layout.addWidget(label_resultat)
     layout.addWidget(tableau_resultat)
     onglet.setLayout(layout)
+    onglet._actualiser = gerer_actualisation
     return onglet
 
 
@@ -785,6 +797,7 @@ def creer_onglet_acp(obtenir_donnees_actuelles):
     layout.addWidget(label_resultat)
     layout.addWidget(canvas)
     onglet.setLayout(layout)
+    onglet._actualiser = gerer_actualisation
     return onglet
 
 
@@ -874,6 +887,7 @@ def creer_onglet_classification(obtenir_donnees_actuelles):
     layout.addWidget(label_resultat)
     layout.addWidget(canvas)
     onglet.setLayout(layout)
+    onglet._actualiser = gerer_actualisation
     return onglet
 
 
@@ -898,16 +912,31 @@ def creer_page_analyse_avancee(obtenir_donnees_actuelles, obtenir_domaine_actuel
     onglets.addTab(creer_onglet_regression_logistique(obtenir_donnees_actuelles), "Régression logistique")
     onglets.addTab(creer_onglet_acp(obtenir_donnees_actuelles), "ACP")
     onglets.addTab(creer_onglet_classification(obtenir_donnees_actuelles), "Classification")
-    onglets.addTab(creer_onglet_anova(obtenir_donnees_actuelles), "ANOVA")
-    onglets.addTab(creer_onglet_regression_logistique(obtenir_donnees_actuelles), "Régression logistique")
-    onglets.addTab(creer_onglet_acp(obtenir_donnees_actuelles), "ACP")
-    onglets.addTab(creer_onglet_classification(obtenir_donnees_actuelles), "Classification")
+
+    etat_actualisation = {"empreinte": object()}
+
+    def rafraichir_menus(force=False):
+        """Remplit les menus de tous les onglets quand les données changent."""
+        donnees = obtenir_donnees_actuelles()
+        empreinte = None if donnees is None else (id(donnees), donnees.shape)
+        if not force and empreinte == etat_actualisation["empreinte"]:
+            return
+        etat_actualisation["empreinte"] = empreinte
+        for index in range(onglets.count()):
+            widget = onglets.widget(index)
+            actualiser = getattr(widget, "_actualiser", None)
+            if callable(actualiser):
+                actualiser()
+
+    onglets.currentChanged.connect(lambda _index: rafraichir_menus())
 
     layout_principal.addWidget(entete)
     layout_principal.addWidget(onglets)
     page.setLayout(layout_principal)
 
-    zone_defilement = QScrollArea()
+    zone_defilement = ZoneRafraichissable()
     zone_defilement.setWidgetResizable(True)
     zone_defilement.setWidget(page)
+    zone_defilement.definir_rafraichissement(rafraichir_menus)
+    rafraichir_menus(force=True)
     return zone_defilement

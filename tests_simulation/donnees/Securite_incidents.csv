@@ -1,0 +1,7 @@
+﻿Catégorie,Accidents,Cas,Vols,Cambriolages,Incendies,Catastrophes,Indice de risque,Interventions,Incidents
+Vols,481,1373,755,69,41,1,0.79,1645,1201
+Cambriolages,288,824,82,412,25,1,0.42,566,869
+Incendies,192,549,55,27,274,2,0.43,655,636
+Accidents,352,1007,101,50,30,1,0.73,695,1202
+Catastrophes,128,366,37,18,11,73,0.55,451,362
+Incidents divers,160,458,46,23,14,3,0.44,552,405

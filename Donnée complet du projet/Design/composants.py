@@ -20,7 +20,7 @@ def creer_pied_de_page(version, mode_test=False):
 
     label_version = QLabel(version)
     label_licence = QLabel("Licence : usage personnel")
-    label_support = QLabel("Support : à venir")
+    label_support = QLabel("Support : module Aide intégré")
     texte_connexion = (
         "🟢 Mode test — sans connexion" if mode_test else "🟢 Connecté en local"
     )

@@ -720,7 +720,6 @@ class PageSIG(QWidget):
         self.colonnes_geo = []
         self.colonnes_valeurs = []
         self._empreinte_donnees = object()
-        self._deja_affichee = False
         self._colorbar = None
         self._ax = None
 
@@ -826,6 +825,10 @@ class PageSIG(QWidget):
 
         self.bouton_afficher = QPushButton("Afficher la carte")
         self.bouton_afficher.setMinimumHeight(36)
+        self.bouton_recentrer = QPushButton("Recentrer la carte")
+        self.bouton_recentrer.setToolTip(
+            "Ramène la carte sur l'ensemble du territoire malien."
+        )
         self.bouton_actualiser = QPushButton("Actualiser les données")
         self.bouton_actualiser.setToolTip(
             "Relit les données importées et redétecte automatiquement les colonnes."
@@ -862,6 +865,7 @@ class PageSIG(QWidget):
 
         layout_gauche.addWidget(groupe_carte)
         layout_gauche.addWidget(self.bouton_afficher)
+        layout_gauche.addWidget(self.bouton_recentrer)
         layout_gauche.addWidget(self.bouton_actualiser)
         layout_gauche.addWidget(groupe_donnees)
         layout_gauche.addWidget(groupe_export)
@@ -966,6 +970,7 @@ class PageSIG(QWidget):
         self.case_points.stateChanged.connect(self._redessiner)
 
         self.bouton_afficher.clicked.connect(self._redessiner)
+        self.bouton_recentrer.clicked.connect(self._redessiner)
         self.bouton_actualiser.clicked.connect(lambda: self.actualiser_donnees(force=True, message=True))
         self.bouton_importer.clicked.connect(self._importer)
 
@@ -1643,12 +1648,9 @@ class PageSIG(QWidget):
     # ---- Rafraîchissement automatique ----
 
     def showEvent(self, evenement):
-        """Rafraîchit la carte quand l'onglet SIG devient visible."""
+        """Relit les données et redessine la carte à chaque affichage de l'onglet."""
         super().showEvent(evenement)
-        if self._deja_affichee:
-            self.actualiser_donnees()
-        else:
-            self._deja_affichee = True
+        self.actualiser_donnees()
 
 
 def creer_page_sig(obtenir_donnees_actuelles, obtenir_domaine_actuel, fonction_import):
