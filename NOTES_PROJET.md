@@ -118,6 +118,11 @@ supprimés.
   `.venv\Scripts\pyinstaller.exe "Donnée complet du projet\ANA-STAT.abt.spec" --noconfirm --clean --workpath build\pyinstaller --distpath dist`.
 - La release GitHub `v1.0` peut aussi être reconstruite automatiquement par le
   workflow `.github/workflows/build-release.yml` (GitHub Actions, Windows).
+- Release publiée : <https://github.com/AhamadouTounkara/ANA-STAT.abt/releases/tag/v1.0>
+  avec `ANA-STAT.abt-v1.0-win64.zip` et `SHA256SUMS.txt`.
+- Vérification de l'archive sous PowerShell :
+  `Get-FileHash .\ANA-STAT.abt-v1.0-win64.zip -Algorithm SHA256` puis comparaison
+  avec la première colonne de `SHA256SUMS.txt`.
 
 ## Tests de simulation
 

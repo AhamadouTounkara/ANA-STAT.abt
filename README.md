@@ -13,6 +13,16 @@ assistant IA local et génération de rapports.
 - Thème clair / sombre
 - Export Excel, PDF, Word, PowerPoint, images
 
+## Téléchargement
+
+La version Windows 64 bits est publiée sur GitHub :
+
+<https://github.com/AhamadouTounkara/ANA-STAT.abt/releases/latest>
+
+Télécharger `ANA-STAT.abt-v1.0-win64.zip`, le décompresser, puis lancer
+`ANA-STAT.abt.exe`. L'empreinte SHA-256 de l'archive est fournie dans
+`SHA256SUMS.txt` sur la même page.
+
 ## Installation (développement)
 
 ```bash
