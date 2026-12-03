@@ -1,0 +1,47 @@
+name: Construire l'exécutable Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: "pip"
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r "Donnée complet du projet/requirements.txt"
+          python -m pip install pyinstaller==6.22.3
+
+      - name: Construire l'exécutable
+        run: |
+          pyinstaller "Donnée complet du projet/ANA-STAT.abt.spec" --noconfirm --clean --workpath build/pyinstaller --distpath dist
+
+      - name: Créer l'archive
+        run: |
+          Compress-Archive -Path "dist/ANA-STAT.abt" -DestinationPath "dist/ANA-STAT.abt-v1.0-win64.zip" -CompressionLevel Optimal
+          Get-FileHash "dist/ANA-STAT.abt-v1.0-win64.zip" -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  ANA-STAT.abt-v1.0-win64.zip" } | Set-Content "dist/SHA256SUMS.txt"
+
+      - name: Joindre l'archive à la release v1.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          files: |
+            dist/ANA-STAT.abt-v1.0-win64.zip
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true

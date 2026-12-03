@@ -13,6 +13,7 @@ __pycache__/
 build/
 dist/
 *.spec
+!Donnée complet du projet/ANA-STAT.abt.spec
 
 # IDE et notebooks
 .vscode/

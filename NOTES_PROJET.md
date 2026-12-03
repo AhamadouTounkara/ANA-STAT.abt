@@ -115,7 +115,9 @@ supprimés.
 - En cas d'erreur au démarrage, un fichier `erreur_ana_stat.log` est écrit à
   côté de l'exécutable.
 - Pour reconstruire : depuis `Grand Projet`, lancer
-  `.venv\Scripts\pyinstaller.exe build\ANA-STAT.abt.spec --noconfirm --clean --workpath build\pyinstaller --distpath dist`.
+  `.venv\Scripts\pyinstaller.exe "Donnée complet du projet\ANA-STAT.abt.spec" --noconfirm --clean --workpath build\pyinstaller --distpath dist`.
+- La release GitHub `v1.0` peut aussi être reconstruite automatiquement par le
+  workflow `.github/workflows/build-release.yml` (GitHub Actions, Windows).
 
 ## Tests de simulation
 
