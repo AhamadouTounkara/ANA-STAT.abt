@@ -90,6 +90,6 @@ Garde au moins le nouveau `.venv`.
 ## Remarque sur les fichiers
 
 Le code se trouve dans `Donnée complet du projet`. Le dossier parent
-`Grand Projet` contient l'environnement Python, le plan PowerPoint et les
-sauvegardes. Lance toujours le logiciel depuis le dossier du code pour que
-`utilisateurs.json` et `journal_actions.txt` soient lus au bon endroit.
+`Grand Projet` contient l'environnement Python et le plan PowerPoint. Lance
+toujours le logiciel depuis le dossier du code pour que `utilisateurs.json`
+et `journal_actions.txt` soient lus au bon endroit.

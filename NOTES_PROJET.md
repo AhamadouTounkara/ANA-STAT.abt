@@ -50,8 +50,8 @@ Grand Projet\
 ```
 
 Toujours lancer le code depuis `Donnée complet du projet` : les fichiers
-`utilisateurs.json`, `journal_actions.txt` et les sauvegardes sont lus
-relativement au dossier courant.
+`utilisateurs.json` et `journal_actions.txt` sont lus relativement au dossier
+courant.
 
 ## Environnement
 
@@ -110,8 +110,8 @@ supprimés.
 - Dossier de sortie : `Grand Projet\dist\ANA-STAT.abt\`
 - Exécutable : `ANA-STAT.abt.exe` (mode fenêtré, sans console)
 - Les données cartographiques et le logo sont embarqués via `--add-data`.
-- Au premier lancement, `utilisateurs.json`, `journal_actions.txt` et
-  `sauvegardes_auto\` sont créés à côté de l'exécutable.
+- Au premier lancement, `utilisateurs.json` et `journal_actions.txt` sont
+  créés à côté de l'exécutable.
 - En cas d'erreur au démarrage, un fichier `erreur_ana_stat.log` est écrit à
   côté de l'exécutable.
 - Pour reconstruire : depuis `Grand Projet`, lancer

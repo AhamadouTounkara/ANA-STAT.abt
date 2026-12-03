@@ -1,11 +1,8 @@
 import bcrypt
 import time
 import os
-import json
 
 FICHIER_JOURNAL = "journal_actions.txt"
-DOSSIER_SAUVEGARDES = "sauvegardes_auto"
-INTERVALLE_SAUVEGARDE = 300
 DUREE_INACTIVITE_MAX = 300
 
 
@@ -145,29 +142,3 @@ def lire_journal():
 
     with open(FICHIER_JOURNAL, "r", encoding="utf-8") as fichier:
         return fichier.read()
-
-
-# ---------- SAUVEGARDE AUTOMATIQUE ----------
-
-def initialiser_dossier_sauvegardes():
-    """Crée le dossier de sauvegardes automatiques s'il n'existe pas encore."""
-    if not os.path.exists(DOSSIER_SAUVEGARDES):
-        os.makedirs(DOSSIER_SAUVEGARDES)
-
-
-def sauvegarder_projet_auto(nom_utilisateur, donnees_projet):
-    """Sauvegarde l'état actuel du projet dans un fichier horodaté."""
-    initialiser_dossier_sauvegardes()
-    horodatage = time.strftime("%Y%m%d_%H%M%S")
-    nom_fichier = f"{DOSSIER_SAUVEGARDES}/{nom_utilisateur}_{horodatage}.json"
-
-    with open(nom_fichier, "w", encoding="utf-8") as fichier:
-        json.dump(donnees_projet, fichier, ensure_ascii=False, indent=4)
-
-    return nom_fichier
-
-
-def temps_pour_sauvegarder(dernier_enregistrement):
-    """Vérifie si le délai entre deux sauvegardes automatiques est écoulé."""
-    temps_ecoule = time.time() - dernier_enregistrement
-    return temps_ecoule >= INTERVALLE_SAUVEGARDE

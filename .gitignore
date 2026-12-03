@@ -23,7 +23,6 @@ dist/
 # Données générées à l'exécution
 Donnée complet du projet/utilisateurs.json
 Donnée complet du projet/journal_actions.txt
-Donnée complet du projet/sauvegardes_auto/
 Donnée complet du projet/erreur_ana_stat.log
 Donnée complet du projet/__pycache__/
 Donnée complet du projet/**/__pycache__/

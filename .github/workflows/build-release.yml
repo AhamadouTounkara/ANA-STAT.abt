@@ -45,3 +45,4 @@ jobs:
             dist/ANA-STAT.abt-v1.0-win64.zip
             dist/SHA256SUMS.txt
           fail_on_unmatched_files: true
+          overwrite_files: true
