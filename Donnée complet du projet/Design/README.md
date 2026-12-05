@@ -23,8 +23,9 @@ compatibilité des anciens imports ; il ne faut plus y ajouter de code.
    le parcours normal).
 
 Les clés disponibles sont : `bleu_nuit`, `fond`, `fond_widget`, `bleu_action`,
-`bleu_action_survol`, `vert_succes`, `orange_avertissement`, `rouge_erreur`,
-`texte`, `texte_secondaire` et `bordure`.
+`bleu_action_survol`, `bleu_clair`, `fond_survol`, `vert_succes`,
+`orange_avertissement`, `rouge_erreur`, `texte`, `texte_secondaire` et
+`bordure`.
 
 ## Utiliser le thème
 
@@ -46,6 +47,9 @@ from Design.composants import creer_pied_de_page, creer_titre_section
 titre = creer_titre_section("Mon titre")
 pied = creer_pied_de_page("ANA-STAT.abt v0.1", mode_test=True)
 ```
+
+Le pied de page affiche la version à gauche et, à droite, « Mode test, sans
+connexion » lorsque `mode_test=True`, sinon « Connecté en local ».
 
 Pour ajouter un nouveau composant partagé, l'écrire dans `composants.py` et
 l'utiliser depuis les pages concernées.

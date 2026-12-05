@@ -43,11 +43,11 @@ par Git : les rapports sont des artefacts de test.
 | `tester_ia.py` | Analyse, nettoyage, imputation, prévision, assistant, rapport Word |
 | `tester_exports.py` | Excel, PDF, Word, PowerPoint et image |
 | `tester_analyse.py` | Corrélation, régression, tests, séries, ANOVA, ACP, classification |
-| `tester_tableau_bord.py` | Navigation complète et absence de doublons d'onglets |
+| `tester_tableau_bord.py` | 12 tuiles, grille 2×6, plein écran, retour et menu de l'engrenage |
 | `tester_sig.py` | 20 régions, 160 cercles, 701 communes, cadrage, recentrage, PNG |
 | `tester_outils.py` | Tableaux croisés, Graphiques, Analyse et export image |
 
 ## Dernier passage
 
-Version `ANA-STAT.abt v1.0` : **567 vérifications réussies, 0 échec,
+Version `ANA-STAT.abt v1.0` : **593 vérifications réussies, 0 échec,
 0 avertissement**.

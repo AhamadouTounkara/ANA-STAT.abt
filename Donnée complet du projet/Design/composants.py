@@ -8,29 +8,28 @@ from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 
 def creer_pied_de_page(version, mode_test=False):
-    """Crée le pied de page commun : version, licence, support et état de connexion.
+    """Crée le pied de page discret : version à gauche, mode d'exécution à droite.
 
-    mode_test=True affiche « Mode test — sans connexion » au lieu de l'état
-    normal, pour distinguer clairement le lancement par ABT.py.
+    mode_test=True affiche « Mode test, sans connexion » pour distinguer
+    clairement le lancement par ABT.py du lancement normal par main.py.
     """
     pied = QFrame()
-    pied.setFixedHeight(25)
+    pied.setObjectName("piedDePage")
+    pied.setFixedHeight(26)
     layout = QHBoxLayout()
-    layout.setContentsMargins(10, 0, 10, 0)
+    layout.setContentsMargins(20, 0, 20, 0)
 
     label_version = QLabel(version)
-    label_licence = QLabel("Licence : usage personnel")
-    label_support = QLabel("Support : module Aide intégré")
-    texte_connexion = (
-        "🟢 Mode test — sans connexion" if mode_test else "🟢 Connecté en local"
+    label_version.setObjectName("piedVersion")
+    texte_mode = (
+        "Mode test, sans connexion" if mode_test else "Connecté en local"
     )
-    label_connexion = QLabel(texte_connexion)
+    label_mode = QLabel(texte_mode)
+    label_mode.setObjectName("piedMode")
 
     layout.addWidget(label_version)
-    layout.addWidget(label_licence)
-    layout.addWidget(label_support)
     layout.addStretch()
-    layout.addWidget(label_connexion)
+    layout.addWidget(label_mode)
 
     pied.setLayout(layout)
     return pied

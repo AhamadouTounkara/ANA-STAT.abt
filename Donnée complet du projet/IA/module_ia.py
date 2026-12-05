@@ -87,8 +87,8 @@ BASE_CONNAISSANCES = {
     "incertitude": "L'incertitude est la fourchette basse/haute autour d'une projection, basée sur la dispersion "
                    "observée.",
     "rapport word": "Le bouton « Générer un rapport » crée un document Word structuré (9 sections) à partir des données.",
-    "thème": "Le thème (clair/sombre) se change via le bouton ⚙️ dans la barre supérieure.",
-    "navigation": "Le menu latéral ouvre les modules. Les onglets se ferment comme dans un navigateur.",
+    "thème": "Le thème (clair/sombre) se change via l'engrenage ⚙ de la barre supérieure, puis « Apparence… ».",
+    "navigation": "L'accueil présente 12 tuiles. Un clic ouvre la rubrique en plein écran ; le bouton « ← Accueil » revient à la grille.",
     "sig": "Le module SIG affiche une carte choroplèthe du Mali (régions, cercles, communes) avec recherche et export.",
     "créateur": "Cette plateforme a été créée par ABT.",
     "créé par": "Cette plateforme a été créée par ABT.",

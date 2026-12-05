@@ -10,6 +10,8 @@ COULEURS_CLAIR = {
     "fond_widget": "#FFFFFF",     # fond des zones de contenu (cartes, tableaux...)
     "bleu_action": "#2563EB",     # boutons d'action principale
     "bleu_action_survol": "#1D4ED8",
+    "bleu_clair": "#DBEAFE",      # carrés d'icônes des tuiles
+    "fond_survol": "#EFF6FF",     # survol des tuiles
     "vert_succes": "#16A34A",     # résultats / statistiques validés
     "orange_avertissement": "#F59E0B",
     "rouge_erreur": "#DC2626",
@@ -24,6 +26,8 @@ COULEURS_SOMBRE = {
     "fond_widget": "#1F2937",
     "bleu_action": "#3B82F6",
     "bleu_action_survol": "#60A5FA",
+    "bleu_clair": "#1E3A8A",
+    "fond_survol": "#1E293B",
     "vert_succes": "#22C55E",
     "orange_avertissement": "#FBBF24",
     "rouge_erreur": "#F87171",

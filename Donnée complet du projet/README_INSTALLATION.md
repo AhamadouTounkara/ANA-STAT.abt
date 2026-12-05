@@ -50,6 +50,32 @@ cd "C:\Users\HP\Documents\Projet par défaut\Grand Projet\Donnée complet du pro
 ..\.venv\Scripts\python.exe main.py
 ```
 
+## Interface
+
+Au démarrage, le tableau de bord affiche une barre supérieure (logo AS,
+`ANA-STAT.abt`, engrenage des paramètres et rôle de l'utilisateur), puis
+**12 tuiles sur 2 colonnes et 6 lignes** :
+
+| Rubrique | Sous-titre |
+| --- | --- |
+| Démographie | Population |
+| Santé | Indicateurs |
+| Éducation | Scolarisation |
+| Économie | Production |
+| Agriculture | Récoltes |
+| Commerce | Échanges |
+| Transport | Flux |
+| Prix | Inflation |
+| Environnement | Climat |
+| Emploi et Social | Marché du travail |
+| Sécurité | Accès |
+| Administration | Paramètres |
+
+Un clic sur une tuile ouvre la rubrique en plein écran ; le bouton
+« ← Accueil » ramène à la grille. L'Aide et le Module IA sont accessibles
+depuis le menu de l'engrenage. En bas, une ligne discrète indique la version
+et, en mode test, « Mode test, sans connexion ».
+
 ## Vérifier l'environnement
 
 ```powershell
@@ -76,16 +102,6 @@ Sans `uv`, avec `pip` classique :
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r "Donnée complet du projet\requirements.txt"
 ```
-
-## Anciens dossiers à supprimer (facultatif)
-
-Une fois que le nouveau `.venv` fonctionne, ces dossiers ne servent plus à rien
-et occupent environ 375 Mo :
-
-- `.venv-ancien-store` (ancien environnement cassé)
-- `.venv-1`, `.venv-2`, `.venv-3`, `.venv-4` (autres tentatives cassées)
-
-Garde au moins le nouveau `.venv`.
 
 ## Remarque sur les fichiers
 

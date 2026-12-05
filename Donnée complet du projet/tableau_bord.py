@@ -1,91 +1,168 @@
-from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QTabWidget, QListWidget, QFrame, QSizePolicy, QScrollArea
-)
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPixmap
+"""Tableau de bord principal d'ANA-STAT.abt.
+
+L'accueil présente les 12 rubriques sous forme de tuiles. Un clic ouvre la
+rubrique en plein écran ; le bouton « Accueil » de l'en-tête ramène à la grille.
+Les fonctions Aide et Module IA restent accessibles depuis le menu de
+l'engrenage, sans ajouter de tuile supplémentaire.
+"""
+
 import os
-from securite import lire_journal
-from interface import creer_onglet_donnees, creer_onglet_statistiques
-from donnees import importer_donnees, detecter_domaine, importer_depuis_sql
-from statistiques import calculer_statistiques
-# Les modules sectoriels sont importés à la demande (dans creer_fenetre_tableau_de_bord)
-# pour accélérer le démarrage de l'application.
+
+from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QMenu,
+    QPushButton,
+    QRadioButton,
+    QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from Design.composants import creer_pied_de_page
+from Design.couleurs import MODE_PAR_DEFAUT
 from Design.theme import appliquer_theme
-from Design.composants import creer_pied_de_page, creer_titre_section
+from donnees import detecter_domaine, importer_depuis_sql, importer_donnees
+from interface import creer_onglet_donnees, creer_onglet_statistiques
+from statistiques import calculer_statistiques
 
 VERSION_LOGICIEL = "ANA-STAT.abt v1.0"
 
-SECTIONS_MENU = [
-    "Accueil",
-    "Démographie",
-    "Santé",
-    "Éducation",
-    "Économie",
-    "Agriculture",
-    "Commerce",
-    "Transport",
-    "Prix",
-    "Environnement",
-    "Emploi et Social",
-    "Sécurité",
-    "Administration",
-    "Aide",
-    "Module IA",
+# (rubrique, sous-titre, icône) — l'ordre est celui de la grille 2 colonnes.
+TUILLES = [
+    ("Démographie", "Population", "👥"),
+    ("Santé", "Indicateurs", "🩺"),
+    ("Éducation", "Scolarisation", "🎓"),
+    ("Économie", "Production", "📈"),
+    ("Agriculture", "Récoltes", "🌾"),
+    ("Commerce", "Échanges", "🛒"),
+    ("Transport", "Flux", "🚚"),
+    ("Prix", "Inflation", "🏷️"),
+    ("Environnement", "Climat", "🌦️"),
+    ("Emploi et Social", "Marché du travail", "💼"),
+    ("Sécurité", "Accès", "🛡️"),
+    ("Administration", "Paramètres", "⚙️"),
 ]
 
-# Sections qui ne peuvent jamais être fermées, comme l'onglet Accueil d'un navigateur.
-SECTIONS_NON_FERMABLES = ["Accueil"]
+# Sous-titres affichés dans l'en-tête des rubriques qui ne sont pas des tuiles.
+SOUS_TITRES = {nom: sous_titre for nom, sous_titre, _ in TUILLES}
+SOUS_TITRES["Aide"] = "Documentation et assistance"
+SOUS_TITRES["Module IA"] = "Assistant et analyses guidées"
+
+def _libelle_role(role):
+    """Transforme le rôle technique en libellé lisible pour la barre supérieure."""
+    role = (role or "").strip()
+    if role.lower() in ("admin", "administrateur"):
+        return "Administrateur"
+    if not role:
+        return "Utilisateur"
+    return role[:1].upper() + role[1:]
+
+
+def ouvrir_parametres_apparence(parent=None):
+    """Ouvre la petite boîte de dialogue de choix du thème clair ou sombre."""
+    application = QApplication.instance()
+    mode_actuel = application.property("mode_theme") or MODE_PAR_DEFAUT
+
+    dialogue = QDialog(parent)
+    dialogue.setWindowTitle("Paramètres — Apparence")
+    dialogue.setMinimumWidth(340)
+
+    layout = QVBoxLayout(dialogue)
+    layout.setContentsMargins(20, 18, 20, 16)
+    layout.setSpacing(10)
+
+    titre = QLabel("Apparence")
+    titre.setObjectName("titreSection")
+    layout.addWidget(titre)
+
+    description = QLabel("Choisis le thème du logiciel.")
+    description.setObjectName("texteSecondaire")
+    layout.addWidget(description)
+
+    bouton_clair = QRadioButton("Mode clair")
+    bouton_sombre = QRadioButton("Mode sombre")
+    if mode_actuel == "sombre":
+        bouton_sombre.setChecked(True)
+    else:
+        bouton_clair.setChecked(True)
+    layout.addWidget(bouton_clair)
+    layout.addWidget(bouton_sombre)
+    layout.addSpacing(8)
+
+    boutons = QDialogButtonBox(
+        QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+    )
+    boutons.accepted.connect(dialogue.accept)
+    boutons.rejected.connect(dialogue.reject)
+    layout.addWidget(boutons)
+
+    if dialogue.exec() == QDialog.DialogCode.Accepted:
+        mode = "sombre" if bouton_sombre.isChecked() else "clair"
+        appliquer_theme(application, mode)
 
 
 # ---------- BARRE SUPÉRIEURE ----------
 
-def creer_barre_superieure(nom_utilisateur, role):
-    """Crée la barre supérieure : logo, titre, recherche, notifications, IA, paramètres, profil."""
+def creer_barre_superieure(nom_utilisateur, role, ouvrir_rubrique=None, parent=None):
+    """Crée la barre supérieure : logo AS, nom, engrenage et rôle de l'utilisateur."""
     barre = QFrame()
-    barre.setFixedHeight(50)
-    layout = QHBoxLayout()
-    layout.setContentsMargins(10, 5, 10, 5)
+    barre.setObjectName("barreSuperieure")
+    barre.setFixedHeight(62)
 
-    logo = QLabel()
-    chemin_logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Assets", "logo.png")
-    if os.path.exists(chemin_logo):
-        pixmap_logo = QPixmap(chemin_logo).scaledToHeight(38, Qt.TransformationMode.SmoothTransformation)
-        logo.setPixmap(pixmap_logo)
-    else:
-        logo.setText("📊")  # repli si le fichier logo.png n'est pas trouvé
+    layout = QHBoxLayout(barre)
+    layout.setContentsMargins(20, 0, 20, 0)
+    layout.setSpacing(12)
+
+    logo = QLabel("AS")
+    logo.setObjectName("logoAS")
+    logo.setFixedSize(40, 40)
+    logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    logo.setToolTip(VERSION_LOGICIEL)
+
     titre = QLabel("ANA-STAT.abt")
-    titre.setStyleSheet("font-weight: bold; font-size: 14px;")
+    titre.setObjectName("titreApplication")
 
-    bouton_parametres = QPushButton("⚙️")
-    bouton_parametres.setToolTip("Paramètres d'apparence")
+    bouton_parametres = QToolButton()
+    bouton_parametres.setObjectName("boutonParametres")
+    bouton_parametres.setText("⚙")
+    bouton_parametres.setToolTip("Paramètres et accès rapides")
+    bouton_parametres.setCursor(Qt.CursorShape.PointingHandCursor)
+    bouton_parametres.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
 
-    def gerer_ouverture_parametres():
-        from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QRadioButton, QDialogButtonBox
-        dialogue = QDialog()
-        dialogue.setWindowTitle("Paramètres — Apparence")
-        layout_dialogue = QVBoxLayout()
-        layout_dialogue.addWidget(QLabel("Choisis le thème du logiciel :"))
+    menu = bouton_parametres.menu()
+    if menu is None:
+        menu = QMenu(bouton_parametres)
+        bouton_parametres.setMenu(menu)
 
-        bouton_clair = QRadioButton("Mode clair")
-        bouton_sombre = QRadioButton("Mode sombre")
-        bouton_clair.setChecked(True)
-        layout_dialogue.addWidget(bouton_clair)
-        layout_dialogue.addWidget(bouton_sombre)
+    action_apparence = menu.addAction("Apparence…")
+    action_apparence.triggered.connect(
+        lambda: ouvrir_parametres_apparence(parent)
+    )
+    menu.addSeparator()
 
-        boutons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        boutons.accepted.connect(dialogue.accept)
-        boutons.rejected.connect(dialogue.reject)
-        layout_dialogue.addWidget(boutons)
-        dialogue.setLayout(layout_dialogue)
+    action_aide = menu.addAction("Aide")
+    if ouvrir_rubrique is not None:
+        action_aide.triggered.connect(lambda: ouvrir_rubrique("Aide"))
 
-        if dialogue.exec() == QDialog.DialogCode.Accepted:
-            mode = "sombre" if bouton_sombre.isChecked() else "clair"
-            appliquer_theme(QApplication.instance(), mode)
+    action_ia = menu.addAction("Module IA")
+    if ouvrir_rubrique is not None:
+        action_ia.triggered.connect(lambda: ouvrir_rubrique("Module IA"))
 
-    bouton_parametres.clicked.connect(gerer_ouverture_parametres)
-
-    label_profil = QLabel(f"👤 {nom_utilisateur} ({role})")
+    label_profil = QLabel(_libelle_role(role))
+    label_profil.setObjectName("nomUtilisateur")
+    label_profil.setToolTip(nom_utilisateur or "")
 
     layout.addWidget(logo)
     layout.addWidget(titre)
@@ -97,163 +174,210 @@ def creer_barre_superieure(nom_utilisateur, role):
     return barre
 
 
-# ---------- MENU LATÉRAL ----------
+# ---------- ACCUEIL : GRILLE DE 12 TUILES ----------
 
-def creer_menu_lateral(gerer_navigation):
-    """Crée le menu latéral avec toutes les sections, avec défilement si la liste dépasse la hauteur visible."""
-    contenu = QWidget()
-    layout = QVBoxLayout()
-    layout.setContentsMargins(5, 10, 5, 10)
+def creer_tuile(nom, sous_titre, icone, ouvrir_rubrique):
+    """Crée une grande tuile cliquable avec icône, nom et sous-titre."""
+    tuile = QPushButton()
+    tuile.setObjectName("tuileAccueil")
+    tuile.setCursor(Qt.CursorShape.PointingHandCursor)
+    tuile.setMinimumHeight(78)
+    tuile.setSizePolicy(
+        QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+    )
+    tuile.setAccessibleName(f"{nom} — {sous_titre}")
 
-    for nom_section in SECTIONS_MENU:
-        bouton = QPushButton(nom_section)
-        bouton.setObjectName("boutonMenuLateral")
-        bouton.clicked.connect(lambda checked, s=nom_section: gerer_navigation(s))
-        layout.addWidget(bouton)
+    layout = QHBoxLayout(tuile)
+    layout.setContentsMargins(18, 12, 18, 12)
+    layout.setSpacing(16)
 
+    carte_icone = QFrame()
+    carte_icone.setObjectName("carteIcone")
+    carte_icone.setFixedSize(52, 52)
+    carte_icone.setAttribute(
+        Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+    )
+    layout_icone = QVBoxLayout(carte_icone)
+    layout_icone.setContentsMargins(0, 0, 0, 0)
+    label_icone = QLabel(icone)
+    label_icone.setObjectName("iconeTuile")
+    label_icone.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label_icone.setAttribute(
+        Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+    )
+    layout_icone.addWidget(label_icone)
+
+    textes = QVBoxLayout()
+    textes.setSpacing(2)
+    label_nom = QLabel(nom)
+    label_nom.setObjectName("nomTuile")
+    label_nom.setAttribute(
+        Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+    )
+    label_sous_titre = QLabel(sous_titre)
+    label_sous_titre.setObjectName("sousTitreTuile")
+    label_sous_titre.setAttribute(
+        Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+    )
+    textes.addWidget(label_nom)
+    textes.addWidget(label_sous_titre)
+
+    fleche = QLabel("›")
+    fleche.setObjectName("flecheTuile")
+    fleche.setFixedWidth(18)
+    fleche.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    fleche.setAttribute(
+        Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+    )
+
+    layout.addWidget(carte_icone)
+    layout.addLayout(textes)
     layout.addStretch()
-    contenu.setLayout(layout)
+    layout.addWidget(fleche)
 
-    menu = QScrollArea()
-    menu.setFixedWidth(210)
-    menu.setWidgetResizable(True)
-    menu.setWidget(contenu)
-    return menu
+    tuile.clicked.connect(lambda checked=False, n=nom: ouvrir_rubrique(n))
+    return tuile
 
 
-# ---------- PAGE ACCUEIL (zone centrale + panneau d'informations) ----------
+def creer_page_accueil(ouvrir_rubrique):
+    """Crée l'accueil : une grille de 12 tuiles sur 2 colonnes et 6 lignes."""
+    contenu = QWidget()
+    contenu.setObjectName("pageAccueil")
 
-def creer_page_accueil():
-    """Crée la page d'accueil avec zone centrale (activités récentes) et panneau d'informations."""
-    page = QWidget()
-    layout = QHBoxLayout()
+    layout = QVBoxLayout(contenu)
+    layout.setContentsMargins(26, 24, 26, 24)
+    layout.setSpacing(0)
 
-    # Zone centrale : activités récentes issues du vrai journal des actions
-    zone_centrale = QWidget()
-    layout_centrale = QVBoxLayout()
-    titre_centrale = creer_titre_section("Activités récentes")
-    texte_activites = QLabel(lire_journal())
-    texte_activites.setWordWrap(True)
-    texte_activites.setAlignment(Qt.AlignmentFlag.AlignTop)
-    layout_centrale.addWidget(titre_centrale)
-    layout_centrale.addWidget(texte_activites)
-    layout_centrale.addStretch()
-    zone_centrale.setLayout(layout_centrale)
+    grille = QGridLayout()
+    grille.setHorizontalSpacing(16)
+    grille.setVerticalSpacing(14)
+    for index, (nom, sous_titre, icone) in enumerate(TUILLES):
+        grille.addWidget(
+            creer_tuile(nom, sous_titre, icone, ouvrir_rubrique),
+            index // 2,
+            index % 2,
+        )
+    grille.setColumnStretch(0, 1)
+    grille.setColumnStretch(1, 1)
+    for ligne in range(6):
+        grille.setRowStretch(ligne, 1)
+    layout.addLayout(grille)
 
-    # Panneau d'informations : structure prête, contenu simple pour l'instant
-    panneau = QFrame()
-    panneau.setFixedWidth(220)
-    layout_panneau = QVBoxLayout()
-    layout_panneau.addWidget(QLabel("Alertes"))
-    liste_alertes = QListWidget()
-    liste_alertes.addItem("Aucune alerte pour le moment")
-    layout_panneau.addWidget(liste_alertes)
-
-    layout_panneau.addWidget(QLabel("Tâches en attente"))
-    liste_taches = QListWidget()
-    liste_taches.addItem("Aucune tâche en attente")
-    layout_panneau.addWidget(liste_taches)
-    panneau.setLayout(layout_panneau)
-
-    layout.addWidget(zone_centrale)
-    layout.addWidget(panneau)
-    page.setLayout(layout)
-    return page
+    zone = QScrollArea()
+    zone.setObjectName("zoneTuiles")
+    zone.setWidgetResizable(True)
+    zone.setFrameShape(QFrame.Shape.NoFrame)
+    zone.setHorizontalScrollBarPolicy(
+        Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+    )
+    zone.setWidget(contenu)
+    return zone
 
 
-# ---------- PIED DE PAGE ----------
-# Le pied de page est fourni par Design.composants.creer_pied_de_page
+# ---------- RUBRIQUE PLEIN ÉCRAN ----------
 
+class PileSouple(QStackedWidget):
+    """Pile qui n'impose pas la taille de ses pages à la fenêtre principale.
 
-# ---------- GESTION DES ONGLETS DE DOMAINES (fermables, comme un navigateur) ----------
-
-def creer_gestionnaire_onglets(pages_disponibles):
-    """Crée le QTabWidget principal et les fonctions pour ouvrir/fermer des onglets de domaines.
-
-    pages_disponibles : dictionnaire {nom_section: widget_page_deja_cree}
+    Sans cela, la page la plus haute des modules fixerait la hauteur minimale
+    de la fenêtre, même lorsque l'accueil est affiché.
     """
-    onglets = QTabWidget()
-    onglets.setTabsClosable(True)
-    onglets.setMovable(True)
 
-    onglets_ouverts = {}  # {nom_section: index_dans_le_tabwidget}
-
-    def gerer_fermeture_onglet(index):
-        """Ferme l'onglet à cet index, sauf s'il fait partie des onglets non fermables."""
-        for nom_section, index_ouvert in list(onglets_ouverts.items()):
-            if index_ouvert == index:
-                if nom_section in SECTIONS_NON_FERMABLES:
-                    return
-                onglets.removeTab(index)
-                del onglets_ouverts[nom_section]
-                # Les index des onglets suivants se décalent d'un cran vers la gauche
-                for autre_nom, autre_index in onglets_ouverts.items():
-                    if autre_index > index:
-                        onglets_ouverts[autre_nom] = autre_index - 1
-                return
-
-    onglets.tabCloseRequested.connect(gerer_fermeture_onglet)
-
-    def ouvrir_onglet(nom_section):
-        """Ouvre l'onglet du domaine demandé, ou le ramène au premier plan s'il est déjà ouvert."""
-        if nom_section in onglets_ouverts:
-            onglets.setCurrentIndex(onglets_ouverts[nom_section])
-            return
-
-        widget_page = pages_disponibles.get(nom_section)
-        if widget_page is None:
-            return
-
-        index = onglets.addTab(widget_page, nom_section)
-        onglets_ouverts[nom_section] = index
-        onglets.setCurrentIndex(index)
-
-        if nom_section in SECTIONS_NON_FERMABLES:
-            onglets.tabBar().setTabButton(index, onglets.tabBar().ButtonPosition.RightSide, None)
-
-    return onglets, ouvrir_onglet
+    def minimumSizeHint(self):
+        return QSize(0, 0)
 
 
-# ---------- FENÊTRE TABLEAU DE BORD (assemble tout) ----------
+def creer_vue_rubrique():
+    """Crée le conteneur plein écran d'une rubrique, avec son en-tête et son retour."""
+    vue = QWidget()
+    vue.setObjectName("vueRubrique")
+
+    layout = QVBoxLayout(vue)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(0)
+
+    entete = QFrame()
+    entete.setObjectName("enteteRubrique")
+    entete.setFixedHeight(58)
+    layout_entete = QHBoxLayout(entete)
+    layout_entete.setContentsMargins(18, 0, 22, 0)
+    layout_entete.setSpacing(12)
+
+    bouton_retour = QPushButton("←  Accueil")
+    bouton_retour.setObjectName("boutonRetour")
+    bouton_retour.setCursor(Qt.CursorShape.PointingHandCursor)
+    bouton_retour.setToolTip("Revenir à la grille des rubriques")
+
+    textes = QVBoxLayout()
+    textes.setSpacing(0)
+    titre = QLabel()
+    titre.setObjectName("titreRubrique")
+    sous_titre = QLabel()
+    sous_titre.setObjectName("sousTitreRubrique")
+    textes.addWidget(titre)
+    textes.addWidget(sous_titre)
+
+    layout_entete.addWidget(bouton_retour)
+    layout_entete.addLayout(textes)
+    layout_entete.addStretch()
+
+    pile = PileSouple()
+    pile.setObjectName("pileRubriques")
+
+    conteneur = QWidget()
+    conteneur.setObjectName("conteneurRubrique")
+    layout_contenu = QVBoxLayout(conteneur)
+    layout_contenu.setContentsMargins(14, 14, 14, 12)
+    layout_contenu.addWidget(pile)
+
+    layout.addWidget(entete)
+    layout.addWidget(conteneur, 1)
+    return vue, pile, titre, sous_titre, bouton_retour
+
+
+# ---------- FENÊTRE TABLEAU DE BORD ----------
 
 def creer_fenetre_tableau_de_bord(nom_utilisateur, role, mode_test=False):
-    """Assemble la barre supérieure, le menu latéral, les onglets de domaines et le pied de page."""
+    """Assemble la barre supérieure, l'accueil en tuiles, les rubriques et le pied de page."""
     fenetre = QMainWindow()
     if mode_test:
-        fenetre.setWindowTitle(f"ANA-STAT.abt — MODE TEST SANS CONNEXION — Tableau de bord ({nom_utilisateur})")
+        fenetre.setWindowTitle(
+            f"ANA-STAT.abt — MODE TEST SANS CONNEXION — Tableau de bord ({nom_utilisateur})"
+        )
     else:
-        fenetre.setWindowTitle(f"ANA-STAT.abt - Tableau de bord ({nom_utilisateur})")
-    fenetre.setGeometry(80, 80, 1200, 750)
+        fenetre.setWindowTitle(
+            f"ANA-STAT.abt - Tableau de bord ({nom_utilisateur})"
+        )
+    fenetre.setGeometry(80, 80, 1220, 800)
+    fenetre.setMinimumSize(900, 600)
 
-    # Imports paresseux des modules sectoriels (accélère le démarrage)
-    from Demographie.demographie import creer_page_demographie
-    from Sante.sante import creer_page_sante
-    from Education.education import creer_page_education
-    from Economie.economie import creer_page_economie
-    from Agriculture.agriculture import creer_page_agriculture
-    from Environnement.environnement import creer_page_environnement
-    from Commerce.commerce import creer_page_commerce
-    from Transport.transport import creer_page_transport
-    from Prix.prix import creer_page_prix
-    from Emploi_social.emploi_social import creer_page_emploi_social
-    from Securite.securite_module import creer_page_securite
+    chemin_logo = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "Assets", "logo.png"
+    )
+    if os.path.exists(chemin_logo):
+        fenetre.setWindowIcon(QIcon(chemin_logo))
+
+    # Imports paresseux des modules sectoriels (accélère le démarrage).
     from Administration.administration import creer_page_administration
+    from Agriculture.agriculture import creer_page_agriculture
     from Aide.aide import creer_page_aide
+    from Commerce.commerce import creer_page_commerce
+    from Demographie.demographie import creer_page_demographie
+    from Economie.economie import creer_page_economie
+    from Education.education import creer_page_education
+    from Emploi_social.emploi_social import creer_page_emploi_social
+    from Environnement.environnement import creer_page_environnement
+    from Prix.prix import creer_page_prix
+    from Sante.sante import creer_page_sante
+    from Securite.securite_module import creer_page_securite
+    from Transport.transport import creer_page_transport
 
     widget_central = QWidget()
     layout_principal = QVBoxLayout()
     layout_principal.setContentsMargins(0, 0, 0, 0)
     layout_principal.setSpacing(0)
 
-    barre_superieure = creer_barre_superieure(nom_utilisateur, role)
-
-    zone_milieu = QWidget()
-    layout_milieu = QHBoxLayout()
-    layout_milieu.setContentsMargins(0, 0, 0, 0)
-
-    # ---- Création de toutes les pages (une seule fois, réutilisées à chaque ouverture d'onglet) ----
-
-    page_accueil = creer_page_accueil()
+    # ---- Données partagées par les modules ----
 
     donnees_actuelles = {"valeur": None, "domaine": None}
 
@@ -262,7 +386,11 @@ def creer_fenetre_tableau_de_bord(nom_utilisateur, role, mode_test=False):
 
     def definir_donnees_actuelles_brut(nouvelles_donnees):
         donnees_actuelles["valeur"] = nouvelles_donnees
-        donnees_actuelles["domaine"] = detecter_domaine(nouvelles_donnees) if nouvelles_donnees is not None else None
+        donnees_actuelles["domaine"] = (
+            detecter_domaine(nouvelles_donnees)
+            if nouvelles_donnees is not None
+            else None
+        )
 
     onglet_donnees, bouton_importer, label_statut, tableau = creer_onglet_donnees(
         obtenir_donnees_actuelles_brut, definir_donnees_actuelles_brut
@@ -292,60 +420,112 @@ def creer_fenetre_tableau_de_bord(nom_utilisateur, role, mode_test=False):
     def obtenir_domaine_actuel():
         return donnees_actuelles["domaine"]
 
+    # ---- Création des pages (une seule fois, réutilisées à chaque ouverture) ----
+
     page_demographie = creer_page_demographie(
         obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
     )
-    page_sante = creer_page_sante(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_education = creer_page_education(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_economie = creer_page_economie(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_agriculture = creer_page_agriculture(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_environnement = creer_page_environnement(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_commerce = creer_page_commerce(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_transport = creer_page_transport(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_prix = creer_page_prix(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_emploi_social = creer_page_emploi_social(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-    page_securite = creer_page_securite(obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql)
-
+    page_sante = creer_page_sante(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_education = creer_page_education(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_economie = creer_page_economie(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_agriculture = creer_page_agriculture(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_environnement = creer_page_environnement(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_commerce = creer_page_commerce(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_transport = creer_page_transport(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_prix = creer_page_prix(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_emploi_social = creer_page_emploi_social(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
+    page_securite = creer_page_securite(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, gerer_import, gerer_import_sql
+    )
     page_administration = creer_page_administration(nom_utilisateur, role)
     page_aide = creer_page_aide()
 
     pages_disponibles = {
-        "Accueil": page_accueil,
         "Démographie": page_demographie,
         "Santé": page_sante,
         "Éducation": page_education,
         "Économie": page_economie,
         "Agriculture": page_agriculture,
-        "Environnement": page_environnement,
         "Commerce": page_commerce,
         "Transport": page_transport,
         "Prix": page_prix,
+        "Environnement": page_environnement,
         "Emploi et Social": page_emploi_social,
         "Sécurité": page_securite,
         "Administration": page_administration,
         "Aide": page_aide,
     }
 
-    onglets, ouvrir_onglet = creer_gestionnaire_onglets(pages_disponibles)
+    # ---- Navigation : accueil <-> rubrique plein écran ----
 
-    # Le Module IA a besoin de gerer_navigation (ouvrir_onglet) pour rediriger vers les autres domaines
+    pile_principale = QStackedWidget()
+    pile_principale.setObjectName("pilePrincipale")
+
+    vue_rubrique, pile_rubriques, titre_rubrique, sous_titre_rubrique, bouton_retour = (
+        creer_vue_rubrique()
+    )
+
+    def ouvrir_rubrique(nom_section):
+        """Affiche la rubrique demandée en plein écran."""
+        page = pages_disponibles.get(nom_section)
+        if page is None:
+            return
+        pile_rubriques.setCurrentWidget(page)
+        titre_rubrique.setText(nom_section)
+        sous_titre_rubrique.setText(SOUS_TITRES.get(nom_section, ""))
+        pile_principale.setCurrentWidget(vue_rubrique)
+        bouton_retour.setFocus()
+
+    # Le Module IA a besoin de la navigation pour rediriger vers les domaines.
     from IA.module_ia import creer_page_module_ia
-    page_ia = creer_page_module_ia(obtenir_donnees_actuelles, obtenir_domaine_actuel, ouvrir_onglet)
+
+    page_ia = creer_page_module_ia(
+        obtenir_donnees_actuelles, obtenir_domaine_actuel, ouvrir_rubrique
+    )
     pages_disponibles["Module IA"] = page_ia
 
-    # L'onglet Accueil est toujours ouvert par défaut, non fermable
-    ouvrir_onglet("Accueil")
+    for page in pages_disponibles.values():
+        pile_rubriques.addWidget(page)
 
-    menu_lateral = creer_menu_lateral(ouvrir_onglet)
+    page_accueil = creer_page_accueil(ouvrir_rubrique)
 
-    layout_milieu.addWidget(menu_lateral)
-    layout_milieu.addWidget(onglets)
-    zone_milieu.setLayout(layout_milieu)
+    def revenir_accueil():
+        pile_principale.setCurrentWidget(page_accueil)
+        page_accueil.setFocus()
 
+    bouton_retour.clicked.connect(revenir_accueil)
+
+    pile_principale.addWidget(page_accueil)
+    pile_principale.addWidget(vue_rubrique)
+    pile_principale.setCurrentWidget(page_accueil)
+
+    # ---- Assemblage ----
+
+    barre_superieure = creer_barre_superieure(
+        nom_utilisateur, role, ouvrir_rubrique, parent=fenetre
+    )
     pied_de_page = creer_pied_de_page(VERSION_LOGICIEL, mode_test=mode_test)
 
     layout_principal.addWidget(barre_superieure)
-    layout_principal.addWidget(zone_milieu)
+    layout_principal.addWidget(pile_principale, 1)
     layout_principal.addWidget(pied_de_page)
 
     widget_central.setLayout(layout_principal)

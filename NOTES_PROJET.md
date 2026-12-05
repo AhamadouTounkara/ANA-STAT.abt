@@ -61,19 +61,18 @@ courant.
 - Vérification : `..\.venv\Scripts\python.exe verifier_environnement.py`
 - VS Code : configurations **1. Fichier ouvert (F5)**, **2. ANA-STAT.abt — NORMAL (avec connexion)** et **3. ANA-STAT.abt — TEST (sans connexion, ABT.py)**
 
-Les dossiers `.venv-1` à `.venv-4` et `.venv-ancien-store` sont d'anciennes
-tentatives cassées (Python 3.13 du Microsoft Store). Ils peuvent être
-supprimés.
+Les anciens dossiers `.venv-1` à `.venv-4` et `.venv-ancien-store` ont été
+supprimés ; seul `.venv` reste.
 
 ## Conventions
 
 - Interface et commentaires en français.
 - Le code utilise des imports relatifs au dossier courant ; ne pas déplacer
   les fichiers sans mettre à jour les imports.
-- `tableau_bord.py` et `ABT.py` contiennent pour l'instant le même code
-  d'interface ; `ABT.py` ajoute seulement le lancement sans connexion à la fin
-  et un titre de fenêtre « MODE TEST SANS CONNEXION ». Si l'interface est
-  modifiée dans l'un, il faut penser à l'autre.
+- `tableau_bord.py` contient toute l'interface principale : barre supérieure,
+  accueil en 12 tuiles, navigation plein écran et pied de page. `ABT.py` et
+  `main.py` appellent seulement `creer_fenetre_tableau_de_bord()` avec ou sans
+  connexion ; l'interface n'est donc définie qu'à un seul endroit.
 - Les composants visuels partagés (pied de page, titres de section) sont dans
   `Design/composants.py` ; les couleurs et le thème Qt sont dans
   `Design/couleurs.py` et `Design/theme.py`. `Assets/theme.py` est un shim de
@@ -91,9 +90,9 @@ supprimés.
   qui définit `CATEGORIES_ANALYSES`, `INDICATEURS_CONFIG`,
   `SOURCES_SUPPLEMENTAIRES`, `CORRESPONDANCES_FILTRES` et une fonction
   `creer_page_<module>()` appelant `creer_page_module()`, puis déclarer le
-  module dans `SECTIONS_MENU`, les imports et `pages_disponibles` de
-  `tableau_bord.py`, dans `MOTS_CLES_DOMAINES` de `donnees.py` et dans
-  `DOMAINES_LIES` de `IA/module_ia.py`.
+  module dans `TUILLES` (nom, sous-titre, icône), les imports et
+  `pages_disponibles` de `tableau_bord.py`, dans `MOTS_CLES_DOMAINES` de
+  `donnees.py` et dans `DOMAINES_LIES` de `IA/module_ia.py`.
 
 ## Design et apparence
 
@@ -103,6 +102,14 @@ supprimés.
 - `composants.py` : pied de page, titres de section
 - `README.md` : comment modifier les couleurs et ajouter un composant
 - Les images et icônes restent dans `Assets/`.
+- Accueil : 12 tuiles sur 2 colonnes et 6 lignes (icône dans un carré bleu
+  clair, nom en gras, sous-titre). Un clic ouvre la rubrique en plein écran ;
+  le bouton « ← Accueil » ramène à la grille.
+- Barre supérieure : logo AS, nom `ANA-STAT.abt`, engrenage des paramètres et
+  rôle de l'utilisateur. Le menu de l'engrenage donne accès à l'apparence, à
+  l'Aide et au Module IA.
+- Pied de page : version à gauche, mode d'exécution à droite
+  (« Mode test, sans connexion » avec `ABT.py`).
 
 ## Empaquetage (.exe)
 

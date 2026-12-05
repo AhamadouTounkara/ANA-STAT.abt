@@ -19,13 +19,15 @@ CONTENU_AIDE = {
         ),
     },
     "Navigation générale": {
-        "Le menu latéral": (
-            "Le menu à gauche liste les modules disponibles. Cliquer sur un module l'ouvre dans un "
-            "nouvel onglet en haut, comme dans un navigateur — les onglets ont un '×' pour les fermer, "
-            "sauf 'Accueil' qui reste toujours ouvert."
+        "Les tuiles d'accueil": (
+            "L'accueil présente 12 grandes tuiles sur 2 colonnes et 6 lignes : Démographie, Santé, "
+            "Éducation, Économie, Agriculture, Commerce, Transport, Prix, Environnement, "
+            "Emploi et Social, Sécurité et Administration. Cliquer sur une tuile ouvre la rubrique "
+            "en plein écran ; le bouton « ← Accueil » en haut de la rubrique ramène à la grille."
         ),
         "Mode clair / sombre": (
-            "Clique sur l'icône ⚙️ en haut à droite pour choisir entre le mode clair et le mode sombre."
+            "Clique sur l'engrenage ⚙ en haut à droite, puis sur « Apparence… » pour choisir entre "
+            "le mode clair et le mode sombre. Le même menu donne accès à l'Aide et au Module IA."
         ),
     },
     "Modules sectoriels": {

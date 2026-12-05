@@ -33,6 +33,10 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
         font-weight: bold;
         font-size: 13px;
     }}
+    QLabel#texteSecondaire {{
+        background: transparent;
+        color: {c['texte_secondaire']};
+    }}
 
     /* ---- Boutons ---- */
     QPushButton {{
@@ -50,21 +54,167 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
         color: {c['texte_secondaire']};
     }}
 
-    /* Boutons du menu latéral : bleu nuit, look "navigation" distinct des boutons d'action */
-    QPushButton#boutonMenuLateral {{
-        background-color: {c['bleu_nuit']};
-        color: white;
-        text-align: left;
-        padding: 8px 12px;
-        border-radius: 6px;
-        margin: 2px 4px;
+    /* ---- Barre supérieure ---- */
+    QFrame#barreSuperieure {{
+        background-color: {c['fond_widget']};
+        border: none;
+        border-bottom: 1px solid {c['bordure']};
+        border-radius: 0;
     }}
-    QPushButton#boutonMenuLateral:hover {{
+    QLabel#logoAS {{
         background-color: {c['bleu_action']};
+        color: white;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: bold;
     }}
-    QPushButton#boutonMenuLateral:disabled {{
-        background-color: transparent;
+    QLabel#titreApplication {{
+        background: transparent;
+        color: {c['texte']};
+        font-size: 15px;
+        font-weight: bold;
+    }}
+    QLabel#nomUtilisateur {{
+        background: transparent;
+        color: {c['texte']};
+        font-weight: bold;
+        padding-left: 4px;
+    }}
+    QToolButton#boutonParametres {{
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        padding: 4px 8px;
         color: {c['texte_secondaire']};
+        font-family: "Segoe UI Symbol";
+        font-size: 19px;
+    }}
+    QToolButton#boutonParametres:hover {{
+        background-color: {c['fond']};
+        color: {c['bleu_action']};
+    }}
+    QToolButton#boutonParametres::menu-indicator {{
+        image: none;
+        width: 0px;
+    }}
+
+    /* ---- Accueil : grille de tuiles ---- */
+    QScrollArea#zoneTuiles {{
+        background: transparent;
+        border: none;
+    }}
+    QWidget#pageAccueil {{
+        background-color: {c['fond']};
+    }}
+    QPushButton#tuileAccueil {{
+        background-color: {c['fond_widget']};
+        color: {c['texte']};
+        border: 1px solid {c['bordure']};
+        border-radius: 12px;
+        padding: 0px;
+        text-align: left;
+    }}
+    QPushButton#tuileAccueil:hover {{
+        background-color: {c['fond_survol']};
+        border: 1px solid {c['bleu_action']};
+    }}
+    QPushButton#tuileAccueil:pressed {{
+        background-color: {c['bleu_clair']};
+    }}
+    QPushButton#tuileAccueil:focus {{
+        border: 1px solid {c['bleu_action']};
+    }}
+    QFrame#carteIcone {{
+        background-color: {c['bleu_clair']};
+        border: none;
+        border-radius: 12px;
+    }}
+    QLabel#iconeTuile {{
+        background: transparent;
+        font-size: 23px;
+    }}
+    QLabel#nomTuile {{
+        background: transparent;
+        color: {c['texte']};
+        font-size: 13px;
+        font-weight: bold;
+    }}
+    QLabel#sousTitreTuile {{
+        background: transparent;
+        color: {c['texte_secondaire']};
+        font-size: 10px;
+    }}
+    QLabel#flecheTuile {{
+        background: transparent;
+        color: {c['texte_secondaire']};
+        font-size: 20px;
+    }}
+
+    /* ---- Rubrique plein écran ---- */
+    QWidget#vueRubrique, QWidget#conteneurRubrique {{
+        background-color: {c['fond']};
+    }}
+    QFrame#enteteRubrique {{
+        background-color: {c['fond_widget']};
+        border: none;
+        border-bottom: 1px solid {c['bordure']};
+        border-radius: 0;
+    }}
+    QPushButton#boutonRetour {{
+        background: transparent;
+        color: {c['bleu_action']};
+        border: none;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-weight: bold;
+    }}
+    QPushButton#boutonRetour:hover {{
+        background-color: {c['bleu_clair']};
+    }}
+    QLabel#titreRubrique {{
+        background: transparent;
+        color: {c['texte']};
+        font-size: 15px;
+        font-weight: bold;
+    }}
+    QLabel#sousTitreRubrique {{
+        background: transparent;
+        color: {c['texte_secondaire']};
+        font-size: 9.5px;
+    }}
+
+    /* ---- Pied de page ---- */
+    QFrame#piedDePage {{
+        background-color: {c['fond_widget']};
+        border: none;
+        border-top: 1px solid {c['bordure']};
+        border-radius: 0;
+    }}
+    QLabel#piedVersion, QLabel#piedMode {{
+        background: transparent;
+        color: {c['texte_secondaire']};
+        font-size: 9px;
+    }}
+
+    /* ---- Menus contextuels ---- */
+    QMenu {{
+        background-color: {c['fond_widget']};
+        border: 1px solid {c['bordure']};
+        border-radius: 8px;
+        padding: 4px;
+    }}
+    QMenu::item {{
+        padding: 7px 26px 7px 12px;
+        border-radius: 5px;
+    }}
+    QMenu::item:selected {{
+        background-color: {c['bleu_clair']};
+        color: {c['texte']};
+    }}
+    QMenu::separator {{
+        height: 1px;
+        background-color: {c['bordure']};
+        margin: 4px 8px;
     }}
 
     /* ---- Onglets ---- */
@@ -107,6 +257,23 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
     }}
     QFrame {{
         border-radius: {RAYON_COINS};
+    }}
+
+    /* ---- Boutons radio ---- */
+    QRadioButton {{
+        background: transparent;
+        spacing: 8px;
+    }}
+    QRadioButton::indicator {{
+        width: 16px;
+        height: 16px;
+        border: 1px solid {c['bordure']};
+        border-radius: 8px;
+        background-color: {c['fond_widget']};
+    }}
+    QRadioButton::indicator:checked {{
+        border: 1px solid {c['bleu_action']};
+        background-color: {c['bleu_action']};
     }}
 
     /* ---- Champs de saisie ---- */
@@ -159,4 +326,5 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
 def appliquer_theme(app, mode=MODE_PAR_DEFAUT):
     """Applique la feuille de style à une QApplication (ou à l'instance courante)."""
     if app is not None:
+        app.setProperty("mode_theme", mode)
         app.setStyleSheet(generer_feuille_style(mode))
