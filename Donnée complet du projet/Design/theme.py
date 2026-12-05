@@ -266,7 +266,7 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
         subcontrol-origin: margin;
         left: 10px;
         padding: 0 4px;
-        color: {c['bleu_nuit']};
+        color: {c['texte']};
     }}
     QFrame {{
         border-radius: {RAYON_COINS};
