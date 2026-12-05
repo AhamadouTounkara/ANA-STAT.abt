@@ -28,6 +28,13 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
         background-color: {c['fond']};
     }}
 
+    QLabel {{
+        background: transparent;
+    }}
+    QCheckBox {{
+        background: transparent;
+    }}
+
     /* ---- Titres de section ---- */
     QLabel#titreSection {{
         font-weight: bold;
@@ -180,7 +187,13 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
     QLabel#sousTitreRubrique {{
         background: transparent;
         color: {c['texte_secondaire']};
-        font-size: 9.5px;
+        font-size: 10.5px;
+    }}
+    QLabel#separateurRubrique {{
+        background: transparent;
+        color: {c['texte_secondaire']};
+        font-size: 14px;
+        padding: 0 2px;
     }}
 
     /* ---- Pied de page ---- */
@@ -227,7 +240,7 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
     QTabBar::tab {{
         background-color: {c['fond']};
         color: {c['texte_secondaire']};
-        padding: 7px 16px;
+        padding: 5px 13px;
         border-top-left-radius: 8px;
         border-top-right-radius: 8px;
         margin-right: 2px;
@@ -298,19 +311,51 @@ def generer_feuille_style(mode=MODE_PAR_DEFAUT):
     QHeaderView::section {{
         background-color: {c['bleu_nuit']};
         color: white;
-        padding: 5px;
+        padding: 4px 8px;
         border: none;
+        font-size: 9.5pt;
     }}
 
     /* ---- Barres de défilement ---- */
+    QScrollArea {{
+        background: transparent;
+        border: none;
+    }}
+    QAbstractScrollArea::corner {{
+        background: transparent;
+        border: none;
+    }}
     QScrollBar:vertical {{
         background: transparent;
         width: 10px;
+        margin: 0px;
+    }}
+    QScrollBar:horizontal {{
+        background: transparent;
+        height: 10px;
+        margin: 0px;
     }}
     QScrollBar::handle:vertical {{
         background: {c['bordure']};
         border-radius: 5px;
         min-height: 20px;
+    }}
+    QScrollBar::handle:horizontal {{
+        background: {c['bordure']};
+        border-radius: 5px;
+        min-width: 20px;
+    }}
+    QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {{
+        background: {c['texte_secondaire']};
+    }}
+    QScrollBar::add-line, QScrollBar::sub-line {{
+        width: 0px;
+        height: 0px;
+        background: transparent;
+        border: none;
+    }}
+    QScrollBar::add-page, QScrollBar::sub-page {{
+        background: transparent;
     }}
 
     /* ---- Boîtes de dialogue ---- */

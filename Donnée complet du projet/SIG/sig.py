@@ -38,6 +38,8 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
+    QFormLayout,
+    QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -730,43 +732,27 @@ class PageSIG(QWidget):
 
     def _construire_interface(self):
         layout_principal = QVBoxLayout(self)
-        layout_principal.setContentsMargins(12, 12, 12, 12)
-        layout_principal.setSpacing(10)
+        layout_principal.setContentsMargins(10, 8, 10, 8)
+        layout_principal.setSpacing(8)
 
-        # En-tête
-        entete = QHBoxLayout()
-        textes_entete = QVBoxLayout()
-        titre = QLabel("Carte du Mali")
-        titre.setStyleSheet("font-size: 18px; font-weight: bold;")
-        sous_titre = QLabel(
-            "Cartographie par région, cercle et commune — colorée selon les données importées."
-        )
-        sous_titre.setStyleSheet("color: #6B7280;")
-        sous_titre.setWordWrap(True)
-        textes_entete.addWidget(titre)
-        textes_entete.addWidget(sous_titre)
-
-        badge_source = QLabel("Contours : OCHA COD 2025 · geoBoundaries 2023")
-        badge_source.setStyleSheet("color: #6B7280; font-size: 9pt;")
-        badge_source.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
-
-        entete.addLayout(textes_entete, 1)
-        entete.addWidget(badge_source)
-        layout_principal.addLayout(entete)
-
-        # Séparateur principal
+        # Séparateur principal : paramètres à gauche, carte et tableau à droite.
         separateur = QSplitter(Qt.Orientation.Horizontal)
         separateur.setChildrenCollapsible(False)
 
-        # ---- Panneau gauche ----
+        # ---- Panneau gauche : paramètres ----
         panneau_gauche = QWidget()
         layout_gauche = QVBoxLayout(panneau_gauche)
-        layout_gauche.setContentsMargins(0, 0, 8, 0)
-        layout_gauche.setSpacing(10)
+        layout_gauche.setContentsMargins(0, 0, 6, 0)
+        layout_gauche.setSpacing(8)
+
+        contenu = QWidget()
+        layout_contenu = QVBoxLayout(contenu)
+        layout_contenu.setContentsMargins(0, 0, 4, 0)
+        layout_contenu.setSpacing(8)
 
         groupe_carte = QGroupBox("Carte thématique")
-        grille = QGridLayout()
-        grille.setColumnStretch(1, 1)
+        layout_carte_gauche = QVBoxLayout(groupe_carte)
+        layout_carte_gauche.setSpacing(8)
 
         self.combo_niveau = QComboBox()
         self.combo_niveau.addItems(ORDRE_NIVEAUX)
@@ -791,6 +777,15 @@ class PageSIG(QWidget):
         self.combo_palette = QComboBox()
         self.combo_palette.addItems(list(PALETTES))
 
+        for combo in (
+            self.combo_niveau,
+            self.combo_geo,
+            self.combo_valeur,
+            self.combo_agregation,
+            self.combo_palette,
+        ):
+            combo.setMinimumWidth(160)
+
         self.case_noms = QCheckBox("Afficher les noms")
         self.case_noms.setChecked(True)
         self.case_noms.setToolTip(
@@ -803,49 +798,42 @@ class PageSIG(QWidget):
             "Affiche les points des colonnes latitude/longitude du fichier importé."
         )
 
-        ligne_niveau = QLabel("Niveau administratif")
-        ligne_geo = QLabel("Colonne géographique")
-        ligne_valeur = QLabel("Variable à cartographier")
-        ligne_agregation = QLabel("Agrégation")
-        ligne_palette = QLabel("Palette")
-
-        grille.addWidget(ligne_niveau, 0, 0)
-        grille.addWidget(self.combo_niveau, 0, 1)
-        grille.addWidget(ligne_geo, 1, 0)
-        grille.addWidget(self.combo_geo, 1, 1)
-        grille.addWidget(ligne_valeur, 2, 0)
-        grille.addWidget(self.combo_valeur, 2, 1)
-        grille.addWidget(ligne_agregation, 3, 0)
-        grille.addWidget(self.combo_agregation, 3, 1)
-        grille.addWidget(ligne_palette, 4, 0)
-        grille.addWidget(self.combo_palette, 4, 1)
-        grille.addWidget(self.case_noms, 5, 0, 1, 2)
-        grille.addWidget(self.case_points, 6, 0, 1, 2)
-        groupe_carte.setLayout(grille)
-
-        self.bouton_afficher = QPushButton("Afficher la carte")
-        self.bouton_afficher.setMinimumHeight(36)
-        self.bouton_recentrer = QPushButton("Recentrer la carte")
-        self.bouton_recentrer.setToolTip(
-            "Ramène la carte sur l'ensemble du territoire malien."
+        formulaire = QFormLayout()
+        formulaire.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
         )
-        self.bouton_actualiser = QPushButton("Actualiser les données")
-        self.bouton_actualiser.setToolTip(
-            "Relit les données importées et redétecte automatiquement les colonnes."
+        formulaire.setLabelAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
+        formulaire.setFormAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
+        )
+        formulaire.setHorizontalSpacing(12)
+        formulaire.setVerticalSpacing(8)
+        formulaire.addRow("Niveau administratif", self.combo_niveau)
+        formulaire.addRow("Colonne géographique", self.combo_geo)
+        formulaire.addRow("Variable à cartographier", self.combo_valeur)
+        formulaire.addRow("Agrégation", self.combo_agregation)
+        formulaire.addRow("Palette", self.combo_palette)
+
+        layout_carte_gauche.addLayout(formulaire)
+        layout_carte_gauche.addWidget(self.case_noms)
+        layout_carte_gauche.addWidget(self.case_points)
 
         groupe_donnees = QGroupBox("Données")
-        layout_donnees = QVBoxLayout()
+        layout_donnees = QVBoxLayout(groupe_donnees)
         self.bouton_importer = QPushButton("Importer un fichier (Excel / CSV)")
-        self.label_import = QLabel("Aucune donnée importée. La carte administrative s'affiche seule.")
+        self.label_import = QLabel(
+            "Aucune donnée importée. La carte administrative s'affiche seule."
+        )
         self.label_import.setWordWrap(True)
         self.label_import.setStyleSheet("color: #6B7280; font-size: 9pt;")
         layout_donnees.addWidget(self.bouton_importer)
         layout_donnees.addWidget(self.label_import)
-        groupe_donnees.setLayout(layout_donnees)
 
         groupe_export = QGroupBox("Exportation")
         layout_export = QGridLayout()
+        layout_export.setSpacing(6)
         self.bouton_png = QPushButton("Carte PNG")
         self.bouton_pdf = QPushButton("Carte PDF")
         self.bouton_csv = QPushButton("Tableau CSV")
@@ -856,6 +844,15 @@ class PageSIG(QWidget):
         layout_export.addWidget(self.bouton_excel, 1, 1)
         groupe_export.setLayout(layout_export)
 
+        groupe_analyse_avancee = QGroupBox("Analyse avancée")
+        layout_analyse_avancee = QVBoxLayout(groupe_analyse_avancee)
+        self.bouton_top5 = QPushButton("Top 5 zones")
+        self.bouton_stats_sig = QPushButton("Statistiques spatiales")
+        self.bouton_risque = QPushButton("Zones à risque (top 25 %)")
+        layout_analyse_avancee.addWidget(self.bouton_top5)
+        layout_analyse_avancee.addWidget(self.bouton_stats_sig)
+        layout_analyse_avancee.addWidget(self.bouton_risque)
+
         astuce = QLabel(
             "Astuce : importez un fichier contenant une colonne « Région », « Cercle » "
             "ou « Commune », puis choisissez la variable à représenter."
@@ -863,34 +860,49 @@ class PageSIG(QWidget):
         astuce.setWordWrap(True)
         astuce.setStyleSheet("color: #6B7280; font-size: 9pt;")
 
-        layout_gauche.addWidget(groupe_carte)
-        layout_gauche.addWidget(self.bouton_afficher)
-        layout_gauche.addWidget(self.bouton_recentrer)
-        layout_gauche.addWidget(self.bouton_actualiser)
-        layout_gauche.addWidget(groupe_donnees)
-        layout_gauche.addWidget(groupe_export)
-
-        groupe_analyse_avancee = QGroupBox("Analyse avancée")
-        layout_analyse_avancee = QVBoxLayout()
-        self.bouton_top5 = QPushButton("Top 5 zones")
-        self.bouton_stats_sig = QPushButton("Statistiques spatiales")
-        self.bouton_risque = QPushButton("Zones à risque (top 25 %)")
-        layout_analyse_avancee.addWidget(self.bouton_top5)
-        layout_analyse_avancee.addWidget(self.bouton_stats_sig)
-        layout_analyse_avancee.addWidget(self.bouton_risque)
-        groupe_analyse_avancee.setLayout(layout_analyse_avancee)
-
-        layout_gauche.addWidget(groupe_analyse_avancee)
-        layout_gauche.addWidget(astuce)
-        layout_gauche.addStretch()
+        layout_contenu.addWidget(groupe_carte)
+        layout_contenu.addWidget(groupe_donnees)
+        layout_contenu.addWidget(groupe_export)
+        layout_contenu.addWidget(groupe_analyse_avancee)
+        layout_contenu.addWidget(astuce)
+        layout_contenu.addStretch(1)
 
         zone_gauche = QScrollArea()
         zone_gauche.setWidgetResizable(True)
-        zone_gauche.setWidget(panneau_gauche)
-        zone_gauche.setMinimumWidth(310)
-        zone_gauche.setMaximumWidth(380)
-        zone_gauche.setFrameShape(QScrollArea.Shape.NoFrame)
-        separateur.addWidget(zone_gauche)
+        zone_gauche.setFrameShape(QFrame.Shape.NoFrame)
+        zone_gauche.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        zone_gauche.setWidget(contenu)
+
+        self.bouton_afficher = QPushButton("Afficher la carte")
+        self.bouton_afficher.setMinimumHeight(40)
+        self.bouton_recentrer = QPushButton("Recentrer la carte")
+        self.bouton_recentrer.setToolTip(
+            "Ramène la carte sur l'ensemble du territoire malien."
+        )
+        self.bouton_actualiser = QPushButton("Actualiser les données")
+        self.bouton_actualiser.setToolTip(
+            "Relit les données importées et redétecte automatiquement les colonnes."
+        )
+
+        bas_gauche = QWidget()
+        layout_bas = QVBoxLayout(bas_gauche)
+        layout_bas.setContentsMargins(0, 0, 0, 0)
+        layout_bas.setSpacing(6)
+        layout_bas.addWidget(self.bouton_afficher)
+        ligne_bas = QHBoxLayout()
+        ligne_bas.setSpacing(6)
+        ligne_bas.addWidget(self.bouton_recentrer, 1)
+        ligne_bas.addWidget(self.bouton_actualiser, 1)
+        layout_bas.addLayout(ligne_bas)
+
+        layout_gauche.addWidget(zone_gauche, 1)
+        layout_gauche.addWidget(bas_gauche)
+
+        panneau_gauche.setMinimumWidth(350)
+        panneau_gauche.setMaximumWidth(400)
+        separateur.addWidget(panneau_gauche)
 
         # ---- Panneau droit : carte + tableau ----
         separateur_droit = QSplitter(Qt.Orientation.Vertical)
@@ -898,24 +910,32 @@ class PageSIG(QWidget):
 
         self.figure = Figure(figsize=(7.2, 5.2), dpi=100, facecolor=COULEUR_FOND_CARTE)
         self.canvas = FigureCanvasQTAgg(self.figure)
-        self.canvas.setMinimumHeight(360)
-        self.canvas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.canvas.setMinimumHeight(180)
+        self.canvas.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
         self._ax = self.figure.add_subplot(111)
 
-        groupe_carte_droite = QGroupBox("Carte interactive")
-        layout_carte = QVBoxLayout()
+        self.groupe_carte_droite = QGroupBox("Carte interactive")
+        layout_carte = QVBoxLayout(self.groupe_carte_droite)
+        layout_carte.setContentsMargins(8, 8, 8, 8)
+        layout_carte.setSpacing(4)
         barre_outils = NavigationToolbar2QT(self.canvas, self)
         layout_carte.addWidget(barre_outils)
         layout_carte.addWidget(self.canvas, 1)
 
-        self.label_selection = QLabel("Cliquez sur une zone de la carte pour voir son détail.")
-        self.label_selection.setWordWrap(True)
+        self.label_selection = QLabel(
+            "Cliquez sur une zone de la carte pour voir son détail."
+        )
+        self.label_selection.setFixedHeight(26)
+        self.label_selection.setWordWrap(False)
         self.label_selection.setStyleSheet("color: #374151;")
         layout_carte.addWidget(self.label_selection)
-        groupe_carte_droite.setLayout(layout_carte)
 
         groupe_resultats = QGroupBox("Tableau des valeurs")
-        layout_resultats = QVBoxLayout()
+        layout_resultats = QVBoxLayout(groupe_resultats)
+        layout_resultats.setContentsMargins(8, 8, 8, 8)
+        layout_resultats.setSpacing(4)
         ligne_resultats = QHBoxLayout()
         self.champ_recherche = QLineEdit()
         self.champ_recherche.setPlaceholderText("Rechercher une zone...")
@@ -927,37 +947,53 @@ class PageSIG(QWidget):
 
         self.tableau = QTableWidget(0, 3)
         self.tableau.setHorizontalHeaderLabels(["Nom", "Valeur", "Rang"])
-        self.tableau.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.tableau.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        self.tableau.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        self.tableau.horizontalHeader().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.Stretch
+        )
+        self.tableau.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.tableau.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.tableau.horizontalHeader().setFixedHeight(32)
         self.tableau.verticalHeader().setVisible(False)
+        self.tableau.verticalHeader().setDefaultSectionSize(30)
         self.tableau.setAlternatingRowColors(True)
-        self.tableau.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.tableau.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.tableau.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.tableau.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectRows
+        )
+        self.tableau.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection
+        )
+        self.tableau.setEditTriggers(
+            QAbstractItemView.EditTrigger.NoEditTriggers
+        )
+        self.tableau.setMinimumHeight(130)
+        # Les colonnes sont dimensionnées pour tenir dans la largeur :
+        # aucune barre de défilement horizontale n'est nécessaire.
+        self.tableau.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
         layout_resultats.addWidget(self.tableau, 1)
-        groupe_resultats.setLayout(layout_resultats)
 
-        separateur_droit.addWidget(groupe_carte_droite)
+        separateur_droit.addWidget(self.groupe_carte_droite)
         separateur_droit.addWidget(groupe_resultats)
-        separateur_droit.setStretchFactor(0, 4)
-        separateur_droit.setStretchFactor(1, 2)
-        separateur_droit.setSizes([520, 230])
+        separateur_droit.setStretchFactor(0, 3)
+        separateur_droit.setStretchFactor(1, 1)
+        separateur_droit.setSizes([480, 200])
         separateur.addWidget(separateur_droit)
 
         separateur.setStretchFactor(0, 0)
         separateur.setStretchFactor(1, 1)
-        separateur.setSizes([330, 850])
+        separateur.setSizes([360, 860])
         layout_principal.addWidget(separateur, 1)
 
         pied = QLabel(
-            "Contours : OCHA COD 2025 (CC BY-IGO) pour les régions et cercles ; "
-            "geoBoundaries 2023 (CC BY 4.0) pour les communes · "
-            "19 régions + district de Bamako, 160 cercles, 701 communes. "
-            "Les noms de communes identiques dans plusieurs cercles sont regroupés."
+            "Sources : OCHA COD 2025 (régions, cercles) · geoBoundaries 2023 (communes)"
         )
-        pied.setStyleSheet("color: #6B7280; font-size: 8.5pt;")
-        pied.setWordWrap(True)
+        pied.setStyleSheet("color: #6B7280; font-size: 8pt;")
+        pied.setFixedHeight(16)
         layout_principal.addWidget(pied)
 
         # ---- Connexions ----
@@ -971,7 +1007,9 @@ class PageSIG(QWidget):
 
         self.bouton_afficher.clicked.connect(self._redessiner)
         self.bouton_recentrer.clicked.connect(self._redessiner)
-        self.bouton_actualiser.clicked.connect(lambda: self.actualiser_donnees(force=True, message=True))
+        self.bouton_actualiser.clicked.connect(
+            lambda: self.actualiser_donnees(force=True, message=True)
+        )
         self.bouton_importer.clicked.connect(self._importer)
 
         self.bouton_png.clicked.connect(lambda: self._exporter_carte("PNG"))
@@ -1292,26 +1330,27 @@ class PageSIG(QWidget):
                         zorder=7,
                     )
 
-        # Cadrage sur le Mali.
+        # Cadrage sur le Mali : les limites viennent des contours dessinés,
+        # avec une petite marge, pour que la carte reste centrée.
         contours_mali = charger_contours("Mali")
-        if contours_mali:
-            xmin, ymin, xmax, ymax = contours_mali[0]["bbox"]
-            marge = 0.35
-            ax.set_xlim(xmin - marge, xmax + marge)
-            ax.set_ylim(ymin - marge, ymax + marge)
-        ax.set_aspect(1.0 / math.cos(math.radians(17.5)))
+        bbox_mali = contours_mali[0]["bbox"] if contours_mali else None
+        ax.margins(0.02)
+        ax.set_aspect(1.0 / math.cos(math.radians(17.5)), adjustable="datalim")
         ax.axis("off")
         limites_x = ax.get_xlim()
         limites_y = ax.get_ylim()
         limites = (limites_x[0], limites_y[0], limites_x[1], limites_y[1])
 
-        # Titre.
+        # Titre : affiché dans la barre du cadre pour ne pas réduire la carte.
         nom_variable = self.combo_valeur.currentText()
         if self.valeurs:
-            titre = f"{nom_variable} par {self.niveau_courant.lower()}"
+            titre = f"Carte interactive — {nom_variable} ({self.niveau_courant.lower()})"
         else:
-            titre = f"Carte administrative du Mali — {self.niveau_courant.lower()}"
-        ax.set_title(titre, fontsize=12, fontweight="bold", pad=10)
+            titre = f"Carte interactive — {self.niveau_courant.lower()}"
+        if getattr(self, "groupe_carte_droite", None) is not None:
+            self.groupe_carte_droite.setTitle(titre)
+        else:
+            ax.set_title(titre, fontsize=12, fontweight="bold", pad=10)
 
         # Barre de couleurs.
         if norme is not None:
@@ -1330,17 +1369,22 @@ class PageSIG(QWidget):
             )
             self._colorbar.ax.tick_params(labelsize=7)
 
-        ax.text(
-            0.01,
-            0.01,
-            "Sources : OCHA COD 2025 · geoBoundaries 2023",
-            transform=ax.transAxes,
-            fontsize=7,
-            color="#6B7280",
-        )
-
         try:
-            self.figure.tight_layout()
+            self.figure.tight_layout(pad=0.4)
+        except Exception:
+            pass
+
+        # La carte occupe toute la largeur ; la barre de couleurs est placée
+        # juste à droite du territoire, pas au bord de la fenêtre.
+        try:
+            self._ax.set_position([0.01, 0.02, 0.98, 0.96])
+            if self._colorbar is not None and bbox_mali is not None:
+                x_pixel = self._ax.transData.transform((bbox_mali[2], bbox_mali[1]))[0]
+                x_figure = self.figure.transFigure.inverted().transform((x_pixel, 0.0))[0]
+                position = self._colorbar.ax.get_position()
+                self._colorbar.ax.set_position(
+                    [min(x_figure + 0.012, 0.955), position.y0, 0.014, position.height]
+                )
         except Exception:
             pass
 
